@@ -12,9 +12,10 @@ header{background:var(--grau);border-bottom:6px solid var(--gelb)}
 .hwrap{max-width:1280px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 header h1{margin:0;color:#fff;font-size:21px;font-weight:650}
 header p{margin:3px 0 0;color:#c9cbd4;font-size:13.5px}
-.logo{background:#fff;border-radius:999px;padding:6px 14px;display:flex;align-items:center;flex-shrink:0}
-.logo img{height:46px;width:auto;display:block}
-@media (max-width:640px){.hwrap{flex-direction:column-reverse;align-items:flex-start}.logo img{height:38px}}
+.logo{background:#fff;border-radius:999px;padding:6px 18px;display:flex;align-items:center;flex-shrink:0;height:58px}
+.logo .wm{font:800 24px/1 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:.14em;color:var(--grau)}
+.logo .wm::after{content:"";display:block;height:4px;margin-top:4px;background:var(--gelb)}
+@media (max-width:640px){.hwrap{flex-direction:column-reverse;align-items:flex-start}}
 .wrap{max-width:1280px;margin:0 auto;padding:22px 24px 56px}
 .sec{display:flex;align-items:center;gap:12px;background:var(--grau);color:var(--gelb);padding:9px 16px;border-radius:5px 5px 0 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
 .body{background:var(--weiss);border:1px solid var(--linie);border-top:none;border-radius:0 0 5px 5px;padding:18px}
@@ -43,7 +44,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 28px;color:var(--muted);fon
       <h1>HMA-Tools</h1>
       <p>Werkzeuge für Maschinen- und Anlagenbau · Hymmen GmbH</p>
     </div>
-    <div class="logo"><img src="data:image/jpeg;base64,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" alt="Hymmen"></div>
+    <div class="logo"><span class="wm">HYMMEN</span></div>
   </div>
 </header>
 
