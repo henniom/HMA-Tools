@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hymmen – HMA-Tools</title>
+<style>
+:root{--grau:#46495A;--grau2:#5b5f72;--hell:#F6F6F6;--gelb:#FBD51F;--weiss:#fff;--linie:#dcdde2;--text:#2b2d38;--muted:#6b6f80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--hell);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--grau);border-bottom:6px solid var(--gelb)}
+.hwrap{max-width:1280px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+header h1{margin:0;color:#fff;font-size:21px;font-weight:650}
+header p{margin:3px 0 0;color:#c9cbd4;font-size:13.5px}
+.logo{background:#fff;border-radius:999px;padding:6px 14px;display:flex;align-items:center;flex-shrink:0}
+.logo img{height:46px;width:auto;display:block}
+@media (max-width:640px){.hwrap{flex-direction:column-reverse;align-items:flex-start}.logo img{height:38px}}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 24px 56px}
+.sec{display:flex;align-items:center;gap:12px;background:var(--grau);color:var(--gelb);padding:9px 16px;border-radius:5px 5px 0 0;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+.body{background:var(--weiss);border:1px solid var(--linie);border-top:none;border-radius:0 0 5px 5px;padding:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.tiles:empty{display:none}
+.tiles:empty+.empty{display:block}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:13px;color:var(--muted)}
+.bar:has(+ .tiles:empty){display:none}
+.bar select{padding:6px 8px;border:1px solid #b8bac4;border-radius:4px;background:#fff;color:var(--text);font:13.5px system-ui,sans-serif}
+.bar select:focus-visible{outline:3px solid var(--gelb);outline-offset:1px;border-color:var(--grau)}
+.empty{display:none;padding:34px 16px;text-align:center;color:var(--muted);border:1px dashed #b8bac4;border-radius:5px;font-size:14px}
+.tile{display:flex;flex-direction:column;gap:6px;min-height:120px;padding:14px 16px;text-decoration:none;color:var(--text);background:#fbfbfc;border:1px solid var(--linie);border-left:5px solid var(--gelb);border-radius:4px;transition:box-shadow .15s,transform .15s}
+.tile:hover{box-shadow:0 3px 10px rgba(70,73,90,.18);transform:translateY(-2px)}
+.tile:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+.tile h2{margin:0;font-size:16px;color:var(--grau)}
+.tile p{margin:0;font-size:13.5px;color:var(--muted)}
+.tile::after{content:"Öffnen \2192";margin-top:auto;font-size:12.5px;font-weight:600;color:var(--grau)}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+footer{max-width:1280px;margin:0 auto;padding:0 24px 28px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div>
+      <h1>HMA-Tools</h1>
+      <p>Werkzeuge für Maschinen- und Anlagenbau · Hymmen GmbH</p>
+    </div>
+    <div class="logo"><img src="data:image/jpeg;base64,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" alt="Hymmen"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="sec">Meine Tools</div>
+  <div class="body">
+    <div class="bar">
+      <label for="sort">Sortierung</label>
+      <select id="sort">
+        <option value="az">Alphabetisch A–Z</option>
+        <option value="za">Alphabetisch Z–A</option>
+        <option value="created-desc">Erstellt: neueste zuerst</option>
+        <option value="created-asc">Erstellt: älteste zuerst</option>
+        <option value="modified-desc">Geändert: neueste zuerst</option>
+        <option value="modified-asc">Geändert: älteste zuerst</option>
+      </select>
+    </div>
+    <!-- Hinweis: Kacheln stehen zwischen diesen Markierungen. Format:
+    <a class="tile" href="tools/DATEINAME.html" target="_blank" rel="noopener" data-created="JJJJ-MM-TT" data-modified="JJJJ-MM-TT"><h2>Titel</h2><p>Beschreibung</p></a>
+    -->
+    <div class="tiles" id="tiles"><!-- TILES-START --><!-- TILES-END --></div>
+    <div class="empty">Noch keine Tools vorhanden.</div>
+  </div>
+</div>
+<footer>Hymmen GmbH Maschinen- und Anlagenbau · Bielefeld</footer>
+<script>
+(function(){
+  var sel=document.getElementById("sort"),box=document.getElementById("tiles");
+  var key="hma-sort";
+  try{var v=localStorage.getItem(key);if(v&&sel.querySelector('option[value="'+v+'"]'))sel.value=v;}catch(e){}
+  function sortTiles(){
+    var m=sel.value,t=Array.prototype.slice.call(box.querySelectorAll(".tile"));
+    t.sort(function(a,b){
+      var f=m.split("-")[0],dir=m.indexOf("-asc")>-1?1:-1,r;
+      if(m==="az"||m==="za"){
+        r=a.querySelector("h2").textContent.localeCompare(b.querySelector("h2").textContent,"de",{sensitivity:"base"});
+        return m==="az"?r:-r;
+      }
+      var x=a.getAttribute("data-"+f)||"",y=b.getAttribute("data-"+f)||"";
+      r=x<y?-1:x>y?1:0;
+      return r*dir||a.querySelector("h2").textContent.localeCompare(b.querySelector("h2").textContent,"de");
+    });
+    t.forEach(function(e){box.appendChild(e);});
+  }
+  sel.addEventListener("change",function(){try{localStorage.setItem(key,sel.value);}catch(e){}sortTiles();});
+  sortTiles();
+})();
+</script>
+</body>
+</html>
