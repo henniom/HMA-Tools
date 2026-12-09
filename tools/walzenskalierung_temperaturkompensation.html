@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hymmen – Vorschubwalze: Skalierung &amp; Temperaturkompensation</title>
+<style>
+:root{
+  --grau:#46495A; --grau2:#5b5f72; --hell:#F6F6F6; --gelb:#FBD51F;
+  --weiss:#ffffff; --linie:#dcdde2; --text:#2b2d38; --muted:#6b6f80;
+  --ohne:#C8471E; --fehler:#B3261E;
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Mono",Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--hell);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--grau);border-bottom:6px solid var(--gelb)}
+.hwrap{max-width:1280px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+header h1{margin:0;color:#fff;font-size:21px;font-weight:650}
+header p{margin:3px 0 0;color:#c9cbd4;font-size:13.5px}
+@media (max-width:640px){.hwrap{flex-direction:column-reverse;align-items:flex-start}}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 24px 56px}
+section{margin-bottom:26px}
+.sec{display:flex;align-items:center;gap:12px;background:var(--grau);color:var(--gelb);padding:9px 16px;border-radius:5px 5px 0 0;
+  font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+.sec .no{background:var(--gelb);color:var(--grau);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+.body{background:var(--weiss);border:1px solid var(--linie);border-top:none;border-radius:0 0 5px 5px;padding:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:980px){.grid3{grid-template-columns:1fr}}
+.group{border:1px solid var(--linie);border-radius:5px;padding:14px 14px 6px;background:#fbfbfc}
+.group.input{border:2px solid var(--gelb);background:#fffdf2}
+.group h3{margin:0 0 12px;font-size:14px;color:var(--grau);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.group h3 small{font-weight:400;color:var(--muted);font-size:11.5px;font-family:var(--mono)}
+.field{display:grid;grid-template-columns:1fr 128px;gap:2px 10px;align-items:center;margin-bottom:10px}
+.field label{font-size:13.5px}
+.field small{grid-column:1/-1;color:var(--muted);font-size:11.5px}
+.field small code{font-family:var(--mono);color:var(--grau);background:#eef0f4;padding:0 4px;border-radius:3px}
+.inp{display:flex;align-items:center;gap:5px}
+.inp span{color:var(--muted);font-size:12px;white-space:nowrap;min-width:38px}
+input[type=number],select{width:100%;padding:6px 8px;border:1px solid #b8bac4;border-radius:4px;background:#fff;color:var(--text);
+  font:13.5px var(--mono);text-align:right}
+select{text-align:left;font-family:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gelb);outline-offset:1px;border-color:var(--grau)}
+input.bad{border-color:var(--fehler);background:#fdf1f0}
+.errors{display:none;margin:0 0 16px;padding:10px 14px;border-left:5px solid var(--fehler);background:#fdf1f0;color:#7a1a14;font-size:13.5px;border-radius:4px}
+.errors.show{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.kpi{border:1px solid var(--linie);border-left:5px solid var(--gelb);border-radius:4px;padding:11px 13px;background:#fbfbfc}
+.kpi.main{background:var(--grau);border-color:var(--grau);border-left-color:var(--gelb);color:#fff}
+.kpi .l{display:block;font-size:12px;color:var(--muted)}
+.kpi.main .l{color:#d4d6de}
+.kpi .var{display:block;font:11.5px var(--mono);color:var(--muted)}
+.kpi.main .var{color:#aeb1bd}
+.kpi .v{display:block;font:600 20px var(--mono);margin-top:3px;word-break:break-all}
+.kpi.main .v{color:var(--gelb);font-size:22px}
+.kpi .u{font:400 12px system-ui,sans-serif;color:var(--muted)}
+.kpi.main .u{color:#d4d6de}
+.kpi .n{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.kpi.main .n{color:#c9cbd4}
+.badge{display:inline-block;padding:3px 10px;border-radius:3px;font:600 13px system-ui,sans-serif}
+.badge.ok{background:var(--grau);color:var(--gelb)}
+.badge.err{background:var(--fehler);color:#fff}
+button{font:600 12.5px system-ui,sans-serif;padding:5px 12px;border:1px solid var(--grau);background:var(--gelb);color:var(--grau);border-radius:4px;cursor:pointer}
+button:hover{filter:brightness(.95)}
+.kpi button{margin-top:7px}
+.example{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:11px 14px;border:1px dashed #b8bac4;border-radius:5px;font-size:13.5px}
+.example strong{color:var(--grau)}
+.example input{width:120px}
+.example .res{font:600 15px var(--mono)}
+.settings{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--linie)}
+.settings label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:3px}
+.settings input{width:120px}.settings select{width:auto;min-width:240px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 10px;font-size:13px}
+.legend span::before{content:"";display:inline-block;width:24px;border-top:3px solid;margin-right:7px;vertical-align:middle}
+.legend .a::before{border-color:var(--ohne)}.legend .b::before{border-color:var(--grau)}
+.legend .c::before{border-top:2px dashed #8b8e9c}.legend .d::before{border-top:3px solid var(--gelb)}
+.legend .e::before{border-top:10px solid rgba(70,73,90,.13);vertical-align:-2px}
+.chartbox{position:relative}
+.chartbox svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.tip{position:absolute;display:none;pointer-events:none;background:var(--grau);color:#fff;border-left:4px solid var(--gelb);border-radius:4px;
+  padding:7px 11px;font:12.5px/1.5 var(--mono);white-space:nowrap;z-index:3}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px}
+th,td{padding:6px 9px;border-bottom:1px solid var(--linie);text-align:right;font-family:var(--mono)}
+th{font:600 12px system-ui,sans-serif;color:#fff;background:var(--grau)}
+th:first-child,td:first-child{text-align:left}
+tr.out td{color:#9a9daa}
+.tblwrap{overflow-x:auto}
+.note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+figure{margin:0 0 22px}figure:last-child{margin-bottom:0}
+figure svg{display:block;width:100%;height:auto;border:1px solid var(--linie);border-radius:5px}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.formulas{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.formula{font:13px var(--mono);background:var(--grau);color:var(--gelb);padding:7px 12px;border-radius:4px}
+.sub{margin:0 0 8px;font-size:14px;color:var(--grau)}
+pre{margin:0;background:#2f313d;color:#e8e9ee;padding:15px;border-radius:5px;border-left:5px solid var(--gelb);overflow:auto;font:12.5px/1.55 var(--mono);max-height:560px}
+.btnrow{margin:8px 0 20px}
+
+.hr{display:flex;align-items:center;gap:18px;flex-shrink:0}
+.flags{display:flex;gap:8px}
+.flag{padding:0;border:2px solid transparent;border-radius:3px;background:none;cursor:pointer;line-height:0;opacity:.6}
+.flag svg{display:block;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.flag:hover{opacity:1;filter:none}
+.flag.on{opacity:1;border-color:var(--gelb)}
+@media (max-width:640px){.hr{flex-direction:row-reverse;justify-content:space-between;width:100%}}
+.firma{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#c9cbd4;margin:0 0 3px}
+.autor{font-size:11.5px;color:#aeb1bd;margin-top:5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div>
+      <div class="firma">Hymmen GmbH Maschinen- und Anlagenbau</div>
+      <h1><span data-i18n="h1">Vorschubwalze – Skalierung &amp; Temperaturkompensation</span></h1>
+      <p><span data-i18n="sub">Beheizbare Walze · SEW MOVI-C mit EK8S · Beckhoff NC-Achse · FB_CalcAxisScaling</span></p>
+      <div class="autor">© Jan Henrik Ostmeier</div>
+    </div>
+    <div class="hr"><div class="flags" role="group" aria-label="Sprache / Language">
+<button type="button" class="flag on" id="fde" data-lang="de" title="Deutsch" aria-label="Deutsch" aria-pressed="true"><svg viewBox="0 0 30 20" width="30" height="20"><rect width="30" height="7" fill="#000"/><rect y="7" width="30" height="6" fill="#DD0000"/><rect y="13" width="30" height="7" fill="#FFCE00"/></svg></button>
+<button type="button" class="flag" id="fen" data-lang="en" title="English" aria-label="English" aria-pressed="false"><svg viewBox="0 0 60 40" width="30" height="20"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="8"/></svg></button>
+</div></div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="errors" id="errors" role="alert"></div>
+
+<!-- 1 GRUNDPARAMETER -->
+<section>
+  <div class="sec"><span class="no">1</span><span data-i18n="s1">Grundparameter Walze &amp; Antrieb</span></div>
+  <div class="body grid3">
+    <div class="group">
+      <h3><span data-i18n="g_roll">Walze</span> <small>stParams</small></h3>
+      <div class="field"><label for="d0" data-i18n="l_d0">Referenz-Walzendurchmesser (gemessen)</label><div class="inp"><input id="d0" type="number" step="any" value="120"><span>mm</span></div><small><code>fDiameterRef</code></small></div>
+      <div class="field"><label for="tref" data-i18n="l_tref">Referenz-Messtemperatur</label><div class="inp"><input id="tref" type="number" step="any" value="20"><span>°C</span></div><small><code>fTempRef</code> · <span data-i18n="h_tref">Temperatur bei der Durchmessermessung</span></small></div>
+      <div class="field"><label for="alpha" data-i18n="l_alpha">Ausdehnungskoeffizient α</label><div class="inp"><input id="alpha" type="number" step="any" value="12"><span>10⁻⁶/K</span></div><small><code>fExpansionCoeff</code> · <span data-i18n="h_alpha">Standard: unlegierter Stahl, blank</span></small></div>
+    </div>
+    <div class="group">
+      <h3><span data-i18n="g_drive">Antrieb</span> <small>stParams</small></h3>
+      <div class="field"><label for="inc" data-i18n="l_inc">Geberinkremente auf Motorwelle</label><div class="inp"><input id="inc" type="number" step="1" min="1" value="4096"><span data-i18n="u_increv">Inc/U</span></div><small><code>nEncoderIncPerRev</code></small></div>
+      <div class="field"><label for="gnum" data-i18n="l_gnum">Getriebe Zähler (Motor-U)</label><div class="inp"><input id="gnum" type="number" step="1" min="1" value="1347"><span></span></div><small><code>nGearNumerator</code></small></div>
+      <div class="field"><label for="gden" data-i18n="l_gden">Getriebe Nenner (Walzen-U)</label><div class="inp"><input id="gden" type="number" step="1" min="1" value="100"><span></span></div><small><code>nGearDenominator</code> · <span id="gi">i = 13,47</span></small></div>
+    </div>
+    <div class="group input">
+      <h3><span data-i18n="g_temp">Temperaturmessung</span> <small data-i18n="g_temps">stParams + Eingang</small></h3>
+      <div class="field"><label for="tlo" data-i18n="l_tlo">Fühler-Grenzwert min.</label><div class="inp"><input id="tlo" type="number" step="any" value="5"><span>°C</span></div><small><code>fTempLimitMin</code></small></div>
+      <div class="field"><label for="thi" data-i18n="l_thi">Fühler-Grenzwert max.</label><div class="inp"><input id="thi" type="number" step="any" value="250"><span>°C</span></div><small><code>fTempLimitMax</code></small></div>
+      <div class="field"><label for="toff" data-i18n="l_toff">Temperatur-Offset</label><div class="inp"><input id="toff" type="number" step="any" value="0"><span>K</span></div><small><code>fTempOffset</code> · <span data-i18n="h_toff">Walzentemp. = Messwert + Offset</span></small></div>
+      <div class="field"><label for="tmeas"><strong data-i18n="l_tmeas">Aktuelle Walzentemperatur</strong></label><div class="inp"><input id="tmeas" type="number" step="any" value="180"><span>°C</span></div><small data-i18n="h_tmeas">Eingang <code>fRollerTemperature</code> · Ölrücklauf am Walzenzapfen</small></div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 ERGEBNISSE -->
+<section>
+  <div class="sec"><span class="no">2</span><span data-i18n="s2">Berechnungsergebnisse</span></div>
+  <div class="body">
+    <div class="kpis" aria-live="polite">
+      <div class="kpi main"><span class="l" data-i18n="k_scale">Scaling Factor NC-Achse (fest)</span><span class="var">fScalingFactor</span>
+        <span class="v"><span id="o_scale">–</span> <span class="u">mm/Inc</span></span>
+        <span class="n" data-i18n="n_scale">Einmalig unter Axis › Enc › Scaling Factor eintragen</span>
+        <button type="button" data-copy="scale" data-i18n="b_copyval">Wert kopieren</button></div>
+      <div class="kpi main"><span class="l" data-i18n="k_corr">Korrekturfaktor Geschwindigkeit (1 / k)</span><span class="var">fSpeedCorrection</span>
+        <span class="v" id="o_corr">–</span>
+        <span class="n" data-i18n="n_corr">Verrechnung außerhalb: v<sub>NC</sub> = v<sub>Prod</sub> × Faktor</span>
+        <button type="button" data-copy="corr" data-i18n="b_copyval">Wert kopieren</button></div>
+      <div class="kpi"><span class="l">Status</span><span class="var">bValid · bTempError · bParamError</span>
+        <span class="v" id="o_status">–</span><span class="n" id="o_statusn">–</span></div>
+      <div class="kpi"><span class="l" data-i18n="k_troll">Wirksame Walzentemperatur</span><span class="var">fTempRoller</span>
+        <span class="v"><span id="o_troll">–</span> <span class="u">°C</span></span><span class="n" id="o_trolln">–</span></div>
+      <div class="kpi"><span class="l" data-i18n="k_dtemp">Temperaturabhängiger Walzendurchmesser</span><span class="var">fRollerDiameterTemp</span>
+        <span class="v"><span id="o_dtemp">–</span> <span class="u">mm</span></span><span class="n" id="o_dd">–</span></div>
+      <div class="kpi"><span class="l" data-i18n="k_k">Ausdehnungsfaktor k = d(T) / d<sub>ref</sub></span><span class="var">fExpansionFactor</span>
+        <span class="v" id="o_k">–</span><span class="n"><span data-i18n="n_incr">Inkremente pro Walzen-U:</span> <span id="o_incr">–</span></span></div>
+      <div class="kpi"><span class="l" data-i18n="k_err">Fehler ohne Kompensation</span><span class="var">(k − 1) × 1000</span>
+        <span class="v"><span id="o_err">–</span> <span class="u">mm/m</span></span><span class="n" id="o_errn">–</span></div>
+    </div>
+    <div class="example">
+      <strong data-i18n="ex_t">Beispiel außerhalb des Bausteins:</strong>
+      <label for="vprod" data-i18n="ex_v">Produktionsgeschwindigkeit</label>
+      <input id="vprod" type="number" step="any" value="1000"><span>mm/s ×</span>
+      <span class="res" id="o_corr2">–</span><span>=</span>
+      <span class="res" id="o_nom">–</span><span>mm/s NomSpeed (<span id="o_nomm">–</span> m/min)</span>
+    </div>
+  </div>
+</section>
+
+<!-- 3 DIAGRAMM -->
+<section>
+  <div class="sec"><span class="no">3</span><span data-i18n="s3">Diagrammeinstellungen &amp; Diagramm</span></div>
+  <div class="body">
+    <div class="settings">
+      <div><label for="tmin" data-i18n="l_tmin">Temperatur von [°C]</label><input id="tmin" type="number" step="any" value="20"></div>
+      <div><label for="tmax" data-i18n="l_tmax">Temperatur bis [°C]</label><input id="tmax" type="number" step="any" value="200"></div>
+      <div><label for="sset" data-i18n="l_sset">Referenzstrecke bei fester Produktionszeit [mm]</label><input id="sset" type="number" step="any" value="1000"></div>
+      <div><label for="ymode" data-i18n="l_ymode">Darstellung</label>
+        <select id="ymode"><option value="abs" data-i18n="ym_abs">Zurückgelegte Strecke [mm]</option><option value="dmm" data-i18n="ym_dmm">Abweichung von Referenzstrecke [mm]</option><option value="dpct" data-i18n="ym_dpct">Abweichung von Referenzstrecke [%]</option></select></div>
+      <div><button type="button" id="png" data-i18n="b_png">Diagramm als PNG speichern</button></div>
+    </div>
+    <div class="legend">
+      <span class="a" data-i18n="lg_a">Ohne Kompensation</span><span class="b" data-i18n="lg_b">Mit Kompensation (× fSpeedCorrection)</span>
+      <span class="c" data-i18n="lg_c">Referenz-Messtemperatur</span><span class="d" data-i18n="lg_d">Aktuelle Temperatur</span><span class="e" data-i18n="lg_e">Außerhalb Fühlergrenzen</span>
+    </div>
+    <div class="chartbox" id="chartbox">
+      <svg id="chart" viewBox="0 0 1100 470" role="img" aria-label="Zurückgelegte Strecke über der Walzentemperatur"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <div class="tblwrap"><table id="tbl"></table></div>
+    <p class="note" data-i18n="note3">X-Achse: Messwert am Fühler; für die Ausdehnung verwendet der Baustein Messwert + Offset. Die Kurven vergleichen die reale Strecke bei gleicher Produktionszeit: Ohne Kompensation weicht sie um den Faktor k von der Referenz ab; mit korrigierter Geschwindigkeit bleibt sie auf der Referenzstrecke.</p>
+  </div>
+</section>
+
+<!-- 4 BILDER -->
+<section>
+  <div class="sec"><span class="no">4</span><span data-i18n="s4">Bilder</span></div>
+  <div class="body">
+    <figure>
+      <svg id="rollerSvg" viewBox="0 0 1100 470" role="img" aria-label="Schema der Vorschubwalze mit thermischer Ausdehnung"></svg>
+      <div class="formulas"><span class="formula">d(T) = d_ref · (1 + α · (T + Offset − T_ref))</span><span class="formula">fSpeedCorrection = 1 / k</span><span class="formula">Scaling = π · d_ref / (Inc · Z / N)</span></div>
+      <figcaption id="rollerCap">–</figcaption>
+    </figure>
+    <figure>
+      <svg id="chainSvg" viewBox="0 0 1240 330" role="img" aria-label="Signalfluss von der Temperaturmessung bis zur Walze"></svg>
+      <figcaption data-i18n="cap_chain">Signalfluss: Der Baustein liefert nur den Korrekturfaktor. Die Verrechnung mit der Produktionsgeschwindigkeit erfolgt außerhalb, die NC-Skalierung bleibt konstant.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 5 SPS -->
+<section>
+  <div class="sec"><span class="no">5</span><span data-i18n="s5">SPS – Structured Text</span></div>
+  <div class="body">
+    <p class="sub" data-i18n="sub_call"><strong>Baustein-Aufruf</strong> (mit den aktuell eingestellten Parametern)</p>
+    <pre id="stCall"></pre>
+    <div class="btnrow"><button type="button" data-copy="stcall" data-i18n="b_copycall">Aufruf kopieren</button></div>
+    <p class="sub" data-i18n="sub_fb"><strong>Baustein-Inhalt</strong> (DUT ST_RollerParams + FB_CalcAxisScaling)</p>
+    <pre id="stFb"></pre>
+    <div class="btnrow" style="margin-bottom:0"><button type="button" data-copy="stfb" data-i18n="b_copyfb">Baustein kopieren</button></div>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- Übersetzungen / Translations ---------- */
+const D={
+  title:{de:"Hymmen – Vorschubwalze: Skalierung & Temperaturkompensation",en:"Hymmen – Feed roller: scaling & temperature compensation"},
+  h1:{de:"Vorschubwalze – Skalierung & Temperaturkompensation",en:"Feed roller – scaling & temperature compensation"},
+  sub:{de:"Beheizbare Walze · SEW MOVI-C mit EK8S · Beckhoff NC-Achse · FB_CalcAxisScaling",en:"Heated roller · SEW MOVI-C with EK8S · Beckhoff NC axis · FB_CalcAxisScaling"},
+  /* Abschnitt 1 */
+  s1:{de:"Grundparameter Walze & Antrieb",en:"Basic parameters roller & drive"},
+  g_roll:{de:"Walze",en:"Roller"},
+  g_drive:{de:"Antrieb",en:"Drive"},
+  g_temp:{de:"Temperaturmessung",en:"Temperature measurement"},
+  g_temps:{de:"stParams + Eingang",en:"stParams + input"},
+  l_d0:{de:"Referenz-Walzendurchmesser (gemessen)",en:"Reference roller diameter (measured)"},
+  l_tref:{de:"Referenz-Messtemperatur",en:"Reference measuring temperature"},
+  h_tref:{de:"Temperatur bei der Durchmessermessung",en:"Temperature at which the diameter was measured"},
+  l_alpha:{de:"Ausdehnungskoeffizient α",en:"Expansion coefficient α"},
+  h_alpha:{de:"Standard: unlegierter Stahl, blank",en:"Default: unalloyed steel, bright"},
+  l_inc:{de:"Geberinkremente auf Motorwelle",en:"Encoder increments on motor shaft"},
+  u_increv:{de:"Inc/U",en:"Inc/rev"},
+  l_gnum:{de:"Getriebe Zähler (Motor-U)",en:"Gear ratio numerator (motor rev)"},
+  l_gden:{de:"Getriebe Nenner (Walzen-U)",en:"Gear ratio denominator (roller rev)"},
+  l_tlo:{de:"Fühler-Grenzwert min.",en:"Sensor limit min."},
+  l_thi:{de:"Fühler-Grenzwert max.",en:"Sensor limit max."},
+  l_toff:{de:"Temperatur-Offset",en:"Temperature offset"},
+  h_toff:{de:"Walzentemp. = Messwert + Offset",en:"Roller temp. = measured value + offset"},
+  l_tmeas:{de:"Aktuelle Walzentemperatur",en:"Current roller temperature"},
+  h_tmeas:{de:"Eingang <code>fRollerTemperature</code> · Ölrücklauf am Walzenzapfen",en:"Input <code>fRollerTemperature</code> · oil return at roller journal"},
+  /* Abschnitt 2 */
+  s2:{de:"Berechnungsergebnisse",en:"Calculation results"},
+  k_scale:{de:"Scaling Factor NC-Achse (fest)",en:"Scaling factor NC axis (fixed)"},
+  n_scale:{de:"Einmalig unter Axis › Enc › Scaling Factor eintragen",en:"Enter once under Axis › Enc › Scaling Factor"},
+  b_copyval:{de:"Wert kopieren",en:"Copy value"},
+  k_corr:{de:"Korrekturfaktor Geschwindigkeit (1 / k)",en:"Speed correction factor (1 / k)"},
+  n_corr:{de:"Verrechnung außerhalb: v<sub>NC</sub> = v<sub>Prod</sub> × Faktor",en:"Applied outside: v<sub>NC</sub> = v<sub>prod</sub> × factor"},
+  k_troll:{de:"Wirksame Walzentemperatur",en:"Effective roller temperature"},
+  k_dtemp:{de:"Temperaturabhängiger Walzendurchmesser",en:"Temperature-dependent roller diameter"},
+  k_k:{de:"Ausdehnungsfaktor k = d(T) / d<sub>ref</sub>",en:"Expansion factor k = d(T) / d<sub>ref</sub>"},
+  n_incr:{de:"Inkremente pro Walzen-U:",en:"Increments per roller rev:"},
+  k_err:{de:"Fehler ohne Kompensation",en:"Error without compensation"},
+  ex_t:{de:"Beispiel außerhalb des Bausteins:",en:"Example outside the function block:"},
+  ex_v:{de:"Produktionsgeschwindigkeit",en:"Production speed"},
+  st_in:{de:"Messwert innerhalb",en:"Measured value within"},
+  st_hold:{de:"Fühler außerhalb Grenzen – letzter gültiger Wert wird gehalten",en:"Sensor outside limits – last valid value is held"},
+  st_init:{de:"Fühler außerhalb Grenzen – noch kein gültiger Wert, Faktor 1,0",en:"Sensor outside limits – no valid value yet, factor 1.0"},
+  meas:{de:"Messwert",en:"Measured value"},
+  offset:{de:"Offset",en:"offset"},
+  vsref:{de:"mm gegenüber Referenz",en:"mm compared to reference"},
+  initv:{de:"Initialwert, noch nicht berechnet",en:"Initial value, not yet calculated"},
+  far:{de:"Walze fährt zu weit",en:"roller travels too far"},
+  short:{de:"Walze fährt zu kurz",en:"roller travels too short"},
+  /* Abschnitt 3 */
+  s3:{de:"Diagrammeinstellungen & Diagramm",en:"Chart settings & chart"},
+  l_tmin:{de:"Temperatur von [°C]",en:"Temperature from [°C]"},
+  l_tmax:{de:"Temperatur bis [°C]",en:"Temperature to [°C]"},
+  l_sset:{de:"Referenzstrecke bei fester Produktionszeit [mm]",en:"Reference distance at fixed production time [mm]"},
+  l_ymode:{de:"Darstellung",en:"Display"},
+  ym_abs:{de:"Zurückgelegte Strecke [mm]",en:"Distance travelled [mm]"},
+  ym_dmm:{de:"Abweichung von Referenzstrecke [mm]",en:"Deviation from reference distance [mm]"},
+  ym_dpct:{de:"Abweichung von Referenzstrecke [%]",en:"Deviation from reference distance [%]"},
+  b_png:{de:"Diagramm als PNG speichern",en:"Save chart as PNG"},
+  lg_a:{de:"Ohne Kompensation",en:"Without compensation"},
+  lg_b:{de:"Mit Kompensation (× fSpeedCorrection)",en:"With compensation (× fSpeedCorrection)"},
+  lg_c:{de:"Referenz-Messtemperatur",en:"Reference measuring temperature"},
+  lg_d:{de:"Aktuelle Temperatur",en:"Current temperature"},
+  lg_e:{de:"Außerhalb Fühlergrenzen",en:"Outside sensor limits"},
+  note3:{de:"X-Achse: Messwert am Fühler; für die Ausdehnung verwendet der Baustein Messwert + Offset. Die Kurven vergleichen die reale Strecke bei gleicher Produktionszeit: Ohne Kompensation weicht sie um den Faktor k von der Referenz ab; mit korrigierter Geschwindigkeit bleibt sie auf der Referenzstrecke.",
+         en:"X axis: measured value at the sensor; for the expansion the function block uses measured value + offset. The curves compare the real distance at the same production time: without compensation it deviates from the reference by the factor k; with corrected speed it stays on the reference distance."},
+  a_chart:{de:"Zurückgelegte Strecke über der Walzentemperatur",en:"Distance travelled versus roller temperature"},
+  x_axis:{de:"Walzentemperatur – Messwert [°C]",en:"Roller temperature – measured value [°C]"},
+  tip_out:{de:"(außerhalb Grenzen)",en:"(outside limits)"},
+  tip_f:{de:"Faktor 1/k",en:"Factor 1/k"},
+  tip_wo:{de:"ohne Komp.:",en:"w/o comp.:"},
+  tip_w:{de:"mit Komp.:",en:"with comp.:"},
+  th1:{de:"Messwert [°C]",en:"Measured value [°C]"},
+  th2:{de:"Walzentemp. [°C]",en:"Roller temp. [°C]"},
+  th5:{de:"Strecke ohne Komp. [mm]",en:"Distance w/o comp. [mm]"},
+  th6:{de:"Abweichung [mm]",en:"Deviation [mm]"},
+  tr_out:{de:"außerhalb Fühlergrenzen",en:"outside sensor limits"},
+  /* Abschnitt 4 */
+  s4:{de:"Bilder",en:"Illustrations"},
+  a_roller:{de:"Schema der Vorschubwalze mit thermischer Ausdehnung",en:"Schematic of the feed roller with thermal expansion"},
+  a_chain:{de:"Signalfluss von der Temperaturmessung bis zur Walze",en:"Signal flow from temperature measurement to roller"},
+  r_oil:{de:"Ölrücklauf Zapfen",en:"Oil return journal"},
+  r_boards:{de:"Boards",en:"Boards"},
+  at:{de:"bei",en:"at"},
+  r_attemp:{de:"°C Walzentemperatur",en:"°C roller temperature"},
+  r_cur:{de:"Ø bei aktueller Temperatur",en:"Ø at current temperature"},
+  r_ex:{de:"-fach überhöht dargestellt",en:"× exaggerated"},
+  r_ex0:{de:"Ausdehnung",en:"Expansion shown"},
+  c_1:{de:"Bei",en:"At"},
+  c_2:{de:"ist die Walze um",en:"the roller is"},
+  c_big:{de:"größer",en:"larger"},
+  c_small:{de:"kleiner",en:"smaller"},
+  c_3:{de:"als bei",en:"than at"},
+  c_4:{de:"Pro Walzenumdrehung ändert sich der Vorschub um",en:"The feed per roller revolution changes by"},
+  ch_plc:{de:"SPS",en:"PLC"},
+  ch_calc:{de:"Verrechnung",en:"Calculation"},
+  ch_outfb:{de:"außerhalb FB",en:"outside FB"},
+  ch_nc:{de:"NC-Achse",en:"NC axis"},
+  ch_fix:{de:"Scaling fest",en:"Scaling fixed"},
+  ch_inv:{de:"MOVI-C Umrichter",en:"MOVI-C inverter"},
+  ch_pos:{de:"Ist-Position 32 Bit",en:"Actual position 32-bit"},
+  ch_mot:{de:"Motor + Geber",en:"Motor + encoder"},
+  ch_gear:{de:"Getriebe",en:"Gearbox"},
+  ch_incr:{de:"Inc/Walzen-U",en:"Inc/roller rev"},
+  ch_roll:{de:"Vorschubwalze",en:"Feed roller"},
+  ch_oil:{de:"Ölrücklauf + Offset",en:"Oil return + offset"},
+  ch_v:{de:"Produktionsgeschw.",en:"Production speed"},
+  ch_prog:{de:"Dein SPS-Programm",en:"Your PLC program"},
+  cap_chain:{de:"Signalfluss: Der Baustein liefert nur den Korrekturfaktor. Die Verrechnung mit der Produktionsgeschwindigkeit erfolgt außerhalb, die NC-Skalierung bleibt konstant.",
+             en:"Signal flow: the function block only provides the correction factor. It is applied to the production speed outside the block; the NC scaling stays constant."},
+  /* Abschnitt 5 */
+  s5:{de:"SPS – Structured Text",en:"PLC – Structured Text"},
+  sub_call:{de:"<strong>Baustein-Aufruf</strong> (mit den aktuell eingestellten Parametern)",en:"<strong>Function block call</strong> (with the currently set parameters)"},
+  sub_fb:{de:"<strong>Baustein-Inhalt</strong> (DUT ST_RollerParams + FB_CalcAxisScaling)",en:"<strong>Function block source</strong> (DUT ST_RollerParams + FB_CalcAxisScaling)"},
+  b_copycall:{de:"Aufruf kopieren",en:"Copy call"},
+  b_copyfb:{de:"Baustein kopieren",en:"Copy function block"},
+  copied:{de:"Kopiert ✓",en:"Copied ✓"},
+  nocopy:{de:"Kopieren nicht möglich",en:"Copying not possible"},
+  pngerr:{de:"PNG-Export war nicht möglich.",en:"PNG export was not possible."},
+  /* ST-Kommentare */
+  st_gvl:{de:"separate globale Variablenliste",en:"separate global variable list"},
+  st_initv:{de:"Werte initial, anschließend bei Bedarf über HMI/Rezept ändern",en:"initial values, change later via HMI/recipe if required"},
+  st_decl:{de:"Deklaration",en:"declaration"},
+  st_oil:{de:"gefilterter Ölrücklauf am Walzenzapfen [°C]",en:"filtered oil return at roller journal [°C]"},
+  st_prod:{de:"Produktionsgeschwindigkeit [mm/s]",en:"production speed [mm/s]"},
+  st_nom:{de:"Sollgeschwindigkeit an die NC-Achse [mm/s]",en:"setpoint speed to the NC axis [mm/s]"},
+  st_cyc:{de:"zyklischer Code",en:"cyclic code"},
+  st_out:{de:"Verrechnung bewusst außerhalb des Bausteins",en:"calculation deliberately outside the function block"},
+  st_chk:{de:"Kontrollwerte mit aktueller Einstellung:",en:"check values with current settings:"},
+  st_fix:{de:"fest in NC-Achse",en:"fixed in NC axis"},
+  st_meas:{de:"°C Messwert",en:"°C measured value"},
+  /* Fehler */
+  chk:{de:"Eingaben prüfen:",en:"Check inputs:"},
+  e_d0:{de:"Referenz-Walzendurchmesser muss größer 0 sein.",en:"Reference roller diameter must be greater than 0."},
+  e_tref:{de:"Referenz-Messtemperatur fehlt.",en:"Reference measuring temperature is missing."},
+  e_alpha:{de:"Ausdehnungskoeffizient muss ≥ 0 sein.",en:"Expansion coefficient must be ≥ 0."},
+  e_inc:{de:"Geberinkremente müssen größer 0 sein.",en:"Encoder increments must be greater than 0."},
+  e_gnum:{de:"Getriebe-Zähler muss größer 0 sein.",en:"Gear ratio numerator must be greater than 0."},
+  e_gden:{de:"Getriebe-Nenner muss größer 0 sein.",en:"Gear ratio denominator must be greater than 0."},
+  e_thi:{de:"Fühler-Grenzwert max. muss größer als min. sein.",en:"Sensor limit max. must be greater than min."},
+  e_toff:{de:"Temperatur-Offset fehlt (Standard 0).",en:"Temperature offset is missing (default 0)."},
+  e_tmeas:{de:"Aktuelle Walzentemperatur fehlt.",en:"Current roller temperature is missing."},
+  e_vprod:{de:"Produktionsgeschwindigkeit fehlt.",en:"Production speed is missing."},
+  e_tmax:{de:"Diagramm: „bis“ muss größer als „von“ sein.",en:"Chart: “to” must be greater than “from”."},
+  e_sset:{de:"Sollstrecke muss größer 0 sein.",en:"Reference distance must be greater than 0."}
+};
+let lang="de";
+const t=k=>D[k][lang];
+
+const $=id=>document.getElementById(id);
+const C={grau:"#46495A",gelb:"#FBD51F",ohne:"#C8471E",muted:"#6b6f80",grid:"#e6e7eb",ref:"#8b8e9c",text:"#2b2d38",hell:"#F6F6F6"};
+const FONT="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif";
+const NS="http://www.w3.org/2000/svg";
+const nf=(x,a,b)=>Number(x).toLocaleString(lang==="de"?"de-DE":"en-US",{minimumFractionDigits:a,maximumFractionDigits:b});
+const num=id=>parseFloat($(id).value);
+const sgn=x=>x>=0?"+":"−";
+function stNum(x){let s=String(+Number(x).toPrecision(12));if(!/[.eE]/.test(s))s+=".0";return s;}
+function el(n,a,tx){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(tx!=null)e.textContent=tx;return e;}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild);}
+function arrowDefs(svg,id){const d=el("defs",{}),m=el("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"8",markerHeight:"8",orient:"auto-start-reverse"});
+  m.appendChild(el("path",{d:"M0 0 L10 5 L0 10 z",fill:C.grau}));d.appendChild(m);svg.appendChild(d);}
+
+/* ---------- Eingaben ---------- */
+function read(){return{d0:num("d0"),tref:num("tref"),alphaPpm:num("alpha"),alpha:num("alpha")*1e-6,
+  inc:Math.round(num("inc")),gnum:Math.round(num("gnum")),gden:Math.round(num("gden")),
+  tlo:num("tlo"),thi:num("thi"),toff:num("toff"),tmeas:num("tmeas"),vprod:num("vprod"),
+  tmin:num("tmin"),tmax:num("tmax"),sset:num("sset"),ymode:$("ymode").value};}
+function validate(p){
+  const e=[],bad=new Set(),chk=(ok,id,m)=>{if(!ok){e.push(t(m));bad.add(id);}};
+  chk(p.d0>0,"d0","e_d0");
+  chk(isFinite(p.tref),"tref","e_tref");
+  chk(isFinite(p.alpha)&&p.alpha>=0,"alpha","e_alpha");
+  chk(p.inc>0,"inc","e_inc");
+  chk(p.gnum>0,"gnum","e_gnum");
+  chk(p.gden>0,"gden","e_gden");
+  chk(isFinite(p.tlo)&&isFinite(p.thi)&&p.thi>p.tlo,"thi","e_thi");
+  chk(isFinite(p.toff),"toff","e_toff");
+  chk(isFinite(p.tmeas),"tmeas","e_tmeas");
+  chk(isFinite(p.vprod),"vprod","e_vprod");
+  chk(isFinite(p.tmin)&&isFinite(p.tmax)&&p.tmax>p.tmin,"tmax","e_tmax");
+  chk(p.sset>0,"sset","e_sset");
+  ["d0","tref","alpha","inc","gnum","gden","tlo","thi","toff","tmeas","vprod","tmin","tmax","sset"].forEach(id=>$(id).classList.toggle("bad",bad.has(id)));
+  return e;}
+const kOf=(p,Tmeas)=>1+p.alpha*(Tmeas+p.toff-p.tref);
+
+/* ---------- Bausteinlogik (identisch zum FB) ---------- */
+let held={k:1,corr:1,dtemp:0}; /* Initialwerte wie im FB */
+function calc(p){
+  const incR=p.inc*p.gnum/p.gden, scale=Math.PI*p.d0/incR, troll=p.tmeas+p.toff;
+  const tempErr=(p.tmeas<p.tlo)||(p.tmeas>p.thi);
+  let k=held.k,corr=held.corr,dtemp=held.dtemp,valid=false;
+  if(!tempErr){const kk=1+p.alpha*(troll-p.tref);
+    if(kk>0){k=kk;corr=1/kk;dtemp=p.d0*kk;valid=true;held={k,corr,dtemp};}}
+  return{i:p.gnum/p.gden,incR,scale,troll,tempErr,k,corr,dtemp,valid};}
+
+/* ---------- Ergebnisse ---------- */
+function renderResults(p,r){
+  $("gi").textContent="i = "+nf(r.i,2,5);
+  $("o_scale").textContent=r.scale.toPrecision(10);
+  $("o_corr").textContent=r.corr.toFixed(8);
+  $("o_status").innerHTML=r.valid?'<span class="badge ok">bValid = TRUE</span>':'<span class="badge err">bTempError = TRUE</span>';
+  $("o_statusn").textContent=r.valid?t("st_in")+" "+nf(p.tlo,0,1)+" … "+nf(p.thi,0,1)+" °C":
+    (held.dtemp?t("st_hold"):t("st_init"));
+  $("o_troll").textContent=nf(r.troll,1,2);
+  $("o_trolln").textContent=t("meas")+" "+nf(p.tmeas,1,2)+" °C "+sgn(p.toff)+" "+t("offset")+" "+nf(Math.abs(p.toff),1,2)+" K";
+  $("o_dtemp").textContent=nf(r.dtemp||0,4,4);
+  $("o_dd").textContent=r.dtemp?sgn(r.dtemp-p.d0)+nf(Math.abs(r.dtemp-p.d0),4,4)+" "+t("vsref")+" "+nf(p.d0,1,3)+" mm":t("initv");
+  $("o_k").textContent=r.k.toFixed(8);
+  $("o_incr").textContent=nf(r.incR,1,4);
+  const e=(r.k-1)*1000;
+  $("o_err").textContent=sgn(e)+nf(Math.abs(e),3,3);
+  $("o_errn").textContent=sgn(e)+nf(Math.abs(e/10),4,4)+" % – "+(e>=0?t("far"):t("short"));
+  $("o_corr2").textContent=r.corr.toFixed(6);
+  const nom=p.vprod*r.corr;$("o_nom").textContent=nf(nom,2,3);$("o_nomm").textContent=nf(nom*0.06,2,3);}
+
+/* ---------- Diagramm ---------- */
+const W=1100,H=470,M={l:92,r:28,t:22,b:62},pw=W-M.l-M.r,ph=H-M.t-M.b;
+let ctx=null;
+function ticks(lo,hi,n){const raw=(hi-lo)/n,mag=Math.pow(10,Math.floor(Math.log10(raw))),q=raw/mag;
+  const st=(q<1.5?1:q<3?2:q<7?5:10)*mag,dec=Math.min(8,Math.max(0,-Math.floor(Math.log10(st)+1e-9))),out=[];
+  for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+st*1e-9;v+=st)out.push(+v.toFixed(dec+2));return{list:out,dec};}
+function val(p,T,s){const k=kOf(p,T),s1=p.sset*k;
+  if(s===1)return p.ymode==="abs"?s1:p.ymode==="dmm"?s1-p.sset:(k-1)*100;
+  return p.ymode==="abs"?p.sset:0;}
+const unit=p=>p.ymode==="dpct"?"%":"mm";
+function renderChart(p){
+  const svg=$("chart");clear(svg);
+  svg.setAttribute("aria-label",t("a_chart"));
+  const N=200,xs=[],y1=[],y2=[];
+  for(let i=0;i<=N;i++){const T=p.tmin+(p.tmax-p.tmin)*i/N;xs.push(T);y1.push(val(p,T,1));y2.push(val(p,T,2));}
+  let lo=Math.min(...y1,...y2),hi=Math.max(...y1,...y2);
+  if(p.ymode!=="abs"){lo=Math.min(lo,0);hi=Math.max(hi,0);}
+  if(hi-lo<1e-9){const c=Math.abs(hi)||1;lo-=c*1e-3;hi+=c*1e-3;}
+  const pad=(hi-lo)*.1;lo-=pad;hi+=pad;
+  const X=T=>M.l+(T-p.tmin)/(p.tmax-p.tmin)*pw, Y=v=>M.t+ph-(v-lo)/(hi-lo)*ph;
+  svg.appendChild(el("rect",{x:0,y:0,width:W,height:H,fill:"#fff"}));
+  /* Bereiche außerhalb Fühlergrenzen */
+  const shade=(a,b)=>{a=Math.max(a,p.tmin);b=Math.min(b,p.tmax);if(b>a)svg.appendChild(el("rect",{x:X(a),y:M.t,width:X(b)-X(a),height:ph,fill:"rgba(70,73,90,.13)"}));};
+  shade(p.tmin,p.tlo);shade(p.thi,p.tmax);
+  const yt=ticks(lo,hi,7),xt=ticks(p.tmin,p.tmax,10);
+  yt.list.forEach(v=>{svg.appendChild(el("line",{x1:M.l,x2:W-M.r,y1:Y(v),y2:Y(v),stroke:C.grid}));
+    svg.appendChild(el("text",{x:M.l-10,y:Y(v)+4,"text-anchor":"end","font-size":13,fill:C.muted,"font-family":FONT},nf(v,yt.dec,yt.dec)));});
+  xt.list.forEach(v=>{svg.appendChild(el("line",{x1:X(v),x2:X(v),y1:M.t,y2:H-M.b,stroke:C.grid}));
+    svg.appendChild(el("text",{x:X(v),y:H-M.b+21,"text-anchor":"middle","font-size":13,fill:C.muted,"font-family":FONT},nf(v,0,0)));});
+  svg.appendChild(el("line",{x1:M.l,x2:M.l,y1:M.t,y2:H-M.b,stroke:C.grau,"stroke-width":1.5}));
+  svg.appendChild(el("line",{x1:M.l,x2:W-M.r,y1:H-M.b,y2:H-M.b,stroke:C.grau,"stroke-width":1.5}));
+  svg.appendChild(el("text",{x:M.l+pw/2,y:H-14,"text-anchor":"middle","font-size":14,"font-weight":600,fill:C.grau,"font-family":FONT},t("x_axis")));
+  svg.appendChild(el("text",{"text-anchor":"middle","font-size":14,"font-weight":600,fill:C.grau,"font-family":FONT,transform:"translate(20,"+(M.t+ph/2)+") rotate(-90)"},t("ym_"+p.ymode)));
+  const tRefMeas=p.tref-p.toff;
+  if(tRefMeas>=p.tmin&&tRefMeas<=p.tmax){svg.appendChild(el("line",{x1:X(tRefMeas),x2:X(tRefMeas),y1:M.t,y2:H-M.b,stroke:C.ref,"stroke-width":1.6,"stroke-dasharray":"7 5"}));
+    svg.appendChild(el("text",{x:X(tRefMeas)+6,y:M.t+15,"font-size":12,fill:C.muted,"font-family":FONT},"T_ref "+nf(p.tref,0,1)+" °C"));}
+  if(p.tmeas>=p.tmin&&p.tmeas<=p.tmax)svg.appendChild(el("line",{x1:X(p.tmeas),x2:X(p.tmeas),y1:M.t,y2:H-M.b,stroke:C.gelb,"stroke-width":3}));
+  const path=(ys,c)=>el("path",{d:xs.map((T,i)=>(i?"L":"M")+X(T).toFixed(2)+" "+Y(ys[i]).toFixed(2)).join(" "),fill:"none",stroke:c,"stroke-width":3.5,"stroke-linejoin":"round"});
+  svg.appendChild(path(y2,C.grau));svg.appendChild(path(y1,C.ohne));
+  if(p.tmeas>=p.tmin&&p.tmeas<=p.tmax){
+    svg.appendChild(el("circle",{cx:X(p.tmeas),cy:Y(val(p,p.tmeas,1)),r:7,fill:C.ohne,stroke:C.gelb,"stroke-width":3}));
+    svg.appendChild(el("circle",{cx:X(p.tmeas),cy:Y(val(p,p.tmeas,2)),r:7,fill:C.grau,stroke:C.gelb,"stroke-width":3}));}
+  const hg=el("g",{id:"hoverG",style:"display:none"});
+  hg.appendChild(el("line",{id:"hL",y1:M.t,y2:H-M.b,stroke:C.grau,"stroke-width":1,opacity:.6}));
+  hg.appendChild(el("circle",{id:"h1",r:5.5,fill:C.ohne,stroke:"#fff","stroke-width":2}));
+  hg.appendChild(el("circle",{id:"h2",r:5.5,fill:C.grau,stroke:"#fff","stroke-width":2}));
+  svg.appendChild(hg);
+  const hit=el("rect",{id:"hit",x:M.l,y:M.t,width:pw,height:ph,fill:"transparent",style:"cursor:crosshair"});svg.appendChild(hit);
+  ctx={p,Y};
+  hit.addEventListener("pointermove",onMove);hit.addEventListener("pointerdown",onMove);
+  hit.addEventListener("pointerleave",()=>{$("hoverG").style.display="none";$("tip").style.display="none";});}
+function onMove(ev){
+  if(!ctx)return;const{p,Y}=ctx,svg=$("chart"),rc=svg.getBoundingClientRect();
+  const xv=Math.max(M.l,Math.min(W-M.r,(ev.clientX-rc.left)*W/rc.width)),T=p.tmin+(xv-M.l)/pw*(p.tmax-p.tmin);
+  const k=kOf(p,T),a=val(p,T,1),b=val(p,T,2),d=p.ymode==="dpct"?4:3;
+  $("hoverG").style.display="";
+  $("hL").setAttribute("x1",xv);$("hL").setAttribute("x2",xv);
+  $("h1").setAttribute("cx",xv);$("h1").setAttribute("cy",Y(a));$("h2").setAttribute("cx",xv);$("h2").setAttribute("cy",Y(b));
+  const out=T<p.tlo||T>p.thi,tip=$("tip");
+  tip.innerHTML=t("meas")+" "+nf(T,1,1)+" °C"+(out?" <span style='color:#ff9b8a'>"+t("tip_out")+"</span>":"")+
+    "<br>d(T) = "+nf(p.d0*k,4,4)+" mm · k = "+k.toFixed(6)+"<br>"+t("tip_f")+" = "+(1/k).toFixed(6)+
+    "<br><span style='color:#ffab8f'>"+t("tip_wo")+" "+nf(a,d,d)+" "+unit(p)+"</span><br><span style='color:#FBD51F'>"+t("tip_w")+" "+nf(b,d,d)+" "+unit(p)+"</span>";
+  tip.style.display="block";const br=$("chartbox").getBoundingClientRect();
+  let left=ev.clientX-br.left+16;if(left+tip.offsetWidth>br.width-4)left=ev.clientX-br.left-tip.offsetWidth-16;
+  tip.style.left=Math.max(4,left)+"px";tip.style.top=Math.max(4,ev.clientY-br.top-tip.offsetHeight-14)+"px";}
+function renderTable(p){
+  let h="<thead><tr><th>"+t("th1")+"</th><th>"+t("th2")+"</th><th>d(T) [mm]</th><th>k</th><th>"+t("th5")+"</th><th>"+t("th6")+"</th><th>fSpeedCorrection</th></tr></thead><tbody>";
+  for(let i=0;i<7;i++){const T=p.tmin+(p.tmax-p.tmin)*i/6,k=kOf(p,T),s=p.sset*k,out=T<p.tlo||T>p.thi;
+    h+="<tr"+(out?' class="out" title="'+t("tr_out")+'"':"")+"><td>"+nf(T,0,1)+(out?" *":"")+"</td><td>"+nf(T+p.toff,0,1)+"</td><td>"+nf(p.d0*k,4,4)+"</td><td>"+k.toFixed(6)+
+      "</td><td>"+nf(s,3,3)+"</td><td>"+sgn(s-p.sset)+nf(Math.abs(s-p.sset),3,3)+"</td><td>"+(1/k).toFixed(6)+"</td></tr>";}
+  $("tbl").innerHTML=h+"</tbody>";}
+
+/* ---------- Bilder ---------- */
+function renderRoller(p,r){
+  const svg=$("rollerSvg");clear(svg);arrowDefs(svg,"ar1");
+  svg.setAttribute("aria-label",t("a_roller"));
+  const k=r.k,cx=470,cy=190,R=120,EX=40;
+  const Rh=R*(1+Math.max(-.22,Math.min(.22,(k-1)*EX)));
+  svg.appendChild(el("rect",{x:0,y:0,width:1100,height:470,fill:"#fff"}));
+  /* Maschinenrahmen */
+  svg.appendChild(el("rect",{x:150,y:40,width:40,height:380,fill:C.grau}));
+  svg.appendChild(el("rect",{x:750,y:40,width:40,height:380,fill:C.grau}));
+  svg.appendChild(el("rect",{x:150,y:32,width:640,height:10,fill:C.gelb}));
+  /* Gegenwalze und Board */
+  svg.appendChild(el("circle",{cx,cy:405,r:52,fill:"#d5d6dc",stroke:"#9fa2ae","stroke-width":2}));
+  svg.appendChild(el("circle",{cx,cy:405,r:7,fill:"#9fa2ae"}));
+  svg.appendChild(el("rect",{x:40,y:333,width:880,height:20,fill:"#dcbf91",stroke:"#a8844f","stroke-width":1.5}));
+  for(let x=70;x<900;x+=70)svg.appendChild(el("line",{x1:x,x2:x+28,y1:343,y2:343,stroke:"#b99560"}));
+  /* Walze */
+  svg.appendChild(el("circle",{cx,cy,r:Rh,fill:"rgba(200,71,30,.10)",stroke:C.ohne,"stroke-width":4}));
+  svg.appendChild(el("circle",{cx,cy,r:R,fill:"none",stroke:C.ref,"stroke-width":2,"stroke-dasharray":"8 6"}));
+  for(let a=0;a<360;a+=45){const q=a*Math.PI/180;svg.appendChild(el("line",{x1:cx+18*Math.cos(q),y1:cy+18*Math.sin(q),x2:cx+(R-20)*Math.cos(q),y2:cy+(R-20)*Math.sin(q),stroke:"#a7aab5","stroke-width":2}));}
+  svg.appendChild(el("circle",{cx,cy,r:16,fill:C.grau,stroke:C.gelb,"stroke-width":3}));
+  svg.appendChild(el("path",{d:"M "+(cx-80)+" "+(cy-70)+" A 106 106 0 0 1 "+(cx+80)+" "+(cy-70),fill:"none",stroke:C.grau,"stroke-width":3,"marker-end":"url(#ar1)"}));
+  /* Ölrücklauf Walzenzapfen */
+  svg.appendChild(el("line",{x1:cx+16,x2:cx+250,y1:cy,y2:cy,stroke:C.grau,"stroke-width":3,"stroke-dasharray":"2 5"}));
+  svg.appendChild(el("rect",{x:cx+250,y:cy-34,width:150,height:68,rx:5,fill:C.grau}));
+  svg.appendChild(el("text",{x:cx+325,y:cy-10,"text-anchor":"middle","font-size":13,fill:"#fff","font-family":FONT},t("r_oil")));
+  svg.appendChild(el("text",{x:cx+325,y:cy+16,"text-anchor":"middle","font-size":17,"font-weight":700,fill:C.gelb,"font-family":FONT},nf(p.tmeas,1,1)+" °C"));
+  if(p.toff)svg.appendChild(el("text",{x:cx+325,y:cy+56,"text-anchor":"middle","font-size":12.5,fill:C.muted,"font-family":FONT},"Offset "+sgn(p.toff)+nf(Math.abs(p.toff),1,1)+" K → "+nf(r.troll,1,1)+" °C"));
+  /* Boards */
+  svg.appendChild(el("line",{x1:900,x2:800,y1:318,y2:318,stroke:C.grau,"stroke-width":3,"marker-end":"url(#ar1)"}));
+  svg.appendChild(el("text",{x:900,y:306,"text-anchor":"end","font-size":13,fill:C.grau,"font-family":FONT},t("r_boards")));
+  svg.appendChild(el("text",{x:cx,y:cy+54,"text-anchor":"middle","font-size":17,"font-weight":700,fill:C.ohne,"font-family":FONT},"Ø "+nf(p.d0*k,3,3)+" mm"));
+  svg.appendChild(el("text",{x:cx,y:cy+76,"text-anchor":"middle","font-size":13,fill:C.muted,"font-family":FONT},t("at")+" "+nf(r.troll,1,1)+" "+t("r_attemp")));
+  /* Legende */
+  svg.appendChild(el("line",{x1:830,x2:866,y1:60,y2:60,stroke:C.ref,"stroke-width":2.5,"stroke-dasharray":"8 5"}));
+  svg.appendChild(el("text",{x:874,y:65,"font-size":13,fill:C.text,"font-family":FONT},"Ø "+nf(p.d0,1,3)+" mm "+t("at")+" "+nf(p.tref,0,1)+" °C"));
+  svg.appendChild(el("line",{x1:830,x2:866,y1:88,y2:88,stroke:C.ohne,"stroke-width":4}));
+  svg.appendChild(el("text",{x:874,y:93,"font-size":13,fill:C.text,"font-family":FONT},t("r_cur")));
+  svg.appendChild(el("text",{x:20,y:455,"font-size":12,fill:C.muted,"font-family":FONT},t("r_ex0")+" "+EX+t("r_ex")));
+  $("rollerCap").textContent=t("c_1")+" "+nf(r.troll,1,1)+" °C "+t("c_2")+" "+nf(Math.abs(p.d0*(k-1)),4,4)+" mm "+(k>=1?t("c_big"):t("c_small"))+
+    " "+t("c_3")+" "+nf(p.tref,1,1)+" °C. "+t("c_4")+" "+nf(Math.abs(Math.PI*p.d0*(k-1)),3,3)+" mm.";}
+function box(svg,x,y,w,h,title,a,b,col,hcol){
+  svg.appendChild(el("rect",{x,y,width:w,height:h,rx:5,fill:"#fff",stroke:col,"stroke-width":2.5}));
+  svg.appendChild(el("path",{d:`M${x} ${y+30} V${y+5} Q${x} ${y} ${x+5} ${y} H${x+w-5} Q${x+w} ${y} ${x+w} ${y+5} V${y+30} Z`,fill:col}));
+  svg.appendChild(el("text",{x:x+w/2,y:y+20,"text-anchor":"middle","font-size":13.5,"font-weight":700,fill:hcol,"font-family":FONT},title));
+  svg.appendChild(el("text",{x:x+w/2,y:y+56,"text-anchor":"middle","font-size":12.5,fill:C.text,"font-family":FONT},a));
+  svg.appendChild(el("text",{x:x+w/2,y:y+78,"text-anchor":"middle","font-size":12.5,fill:C.muted,"font-family":FONT},b));}
+function renderChain(p,r){
+  const svg=$("chainSvg");clear(svg);arrowDefs(svg,"ar2");
+  svg.setAttribute("aria-label",t("a_chain"));
+  svg.appendChild(el("rect",{x:0,y:0,width:1240,height:330,fill:"#fff"}));
+  const bw=152,bh=96,gap=24,x0=16,y=170;
+  const B=[[t("ch_plc"),"FB_CalcAxisScaling","k = "+r.k.toFixed(6)],[t("ch_calc"),"v × fSpeedCorrection",t("ch_outfb")],
+    [t("ch_nc"),t("ch_fix"),r.scale.toPrecision(6)+" mm/Inc"],["EtherCAT / CoE",t("ch_inv"),t("ch_pos")],
+    [t("ch_mot"),"SEW EK8S",nf(p.inc,0,0)+" "+t("u_increv")],[t("ch_gear"),"i = "+nf(r.i,2,4),nf(r.incR,0,1)+" "+t("ch_incr")],[t("ch_roll"),"Ø "+nf(r.dtemp||p.d0,3,3)+" mm",t("at")+" "+nf(r.troll,1,1)+" °C"]];
+  B.forEach((b,i)=>{const x=x0+i*(bw+gap),main=i<2;
+    box(svg,x,y,bw,bh,b[0],b[1],b[2],main?C.grau:"#9fa2ae",main?C.gelb:"#fff");
+    if(i<B.length-1)svg.appendChild(el("line",{x1:x+bw+2,x2:x+bw+gap-2,y1:y+bh/2,y2:y+bh/2,stroke:C.grau,"stroke-width":2.5,"marker-end":"url(#ar2)"}));});
+  /* Eingänge oben */
+  const top=(x,tx,v)=>{svg.appendChild(el("rect",{x,y:24,width:bw,height:62,rx:5,fill:C.grau}));
+    svg.appendChild(el("text",{x:x+bw/2,y:48,"text-anchor":"middle","font-size":12.5,fill:"#fff","font-family":FONT},tx));
+    svg.appendChild(el("text",{x:x+bw/2,y:72,"text-anchor":"middle","font-size":15,"font-weight":700,fill:C.gelb,"font-family":FONT},v));
+    svg.appendChild(el("line",{x1:x+bw/2,x2:x+bw/2,y1:88,y2:y-3,stroke:C.grau,"stroke-width":2.5,"marker-end":"url(#ar2)"}));};
+  top(x0,t("ch_oil"),nf(r.troll,1,1)+" °C");
+  top(x0+bw+gap,t("ch_v"),nf(p.vprod,0,2)+" mm/s");
+  svg.appendChild(el("text",{x:x0+bw+6,y:y-12,"font-size":12,fill:C.grau,"font-family":FONT},"1/k = "+r.corr.toFixed(6)));
+  svg.appendChild(el("text",{x:x0+2*(bw+gap)-12,y:y+bh+30,"text-anchor":"end","font-size":12,fill:C.grau,"font-family":FONT},"NomSpeed = "+nf(p.vprod*r.corr,2,3)+" mm/s"));
+  svg.appendChild(el("rect",{x:x0,y:300,width:2*bw+gap,height:6,fill:C.gelb}));
+  svg.appendChild(el("text",{x:x0+2*bw+gap+12,y:307,"font-size":12,fill:C.muted,"font-family":FONT},t("ch_prog")));}
+
+/* ---------- Structured Text ---------- */
+const FB_SRC={de:`TYPE ST_RollerParams :
+STRUCT
+    // --- Walze ---
+    fDiameterRef      : LREAL := 120.0;    // Referenz-Walzendurchmesser, gemessen [mm]
+    fTempRef          : LREAL := 20.0;     // Temperatur bei der Durchmessermessung [degC]
+    fExpansionCoeff   : LREAL := 12.0E-6;  // lin. Waermeausdehnungskoeff. [1/K], unlegierter Stahl
+    // --- Antrieb ---
+    nEncoderIncPerRev : UDINT := 4096;     // Geberinkremente pro Motorumdrehung [Inc/U]
+    nGearNumerator    : UDINT := 1;        // Getriebe Zaehler (Motor-U)
+    nGearDenominator  : UDINT := 1;        // Getriebe Nenner  (Walzen-U)
+    // --- Temperaturmessung ---
+    fTempOffset       : LREAL := 0.0;      // Offset Messwert -> Walzentemperatur [K]
+    fTempLimitMin     : LREAL := 5.0;      // Plausibilitaet Fuehler min. [degC]
+    fTempLimitMax     : LREAL := 250.0;    // Plausibilitaet Fuehler max. [degC]
+END_STRUCT
+END_TYPE
+
+
+FUNCTION_BLOCK FB_CalcAxisScaling
+VAR_INPUT
+    stParams            : ST_RollerParams; // Parameter (persistent ausserhalb ablegen)
+    fRollerTemperature  : LREAL;           // aktuelle Walzentemperatur, Oelruecklauf Walzenzapfen [degC]
+END_VAR
+VAR_OUTPUT
+    // --- Teil 1: feste Skalierung der NC-Achse ---
+    fIncPerRollerRev    : LREAL;           // Inkremente pro Walzenumdrehung [Inc/U]
+    fFeedPerRevRef      : LREAL;           // Walzenumfang bei Referenztemperatur [mm/U]
+    fScalingFactor      : LREAL;           // -> NC Scaling Factor (fest) [mm/Inc]
+    // --- Teil 2: Temperaturkompensation ---
+    fTempRoller         : LREAL;           // wirksame Walzentemperatur = Messwert + Offset [degC]
+    fRollerDiameterTemp : LREAL;           // temperaturabhaengiger Walzendurchmesser [mm]
+    fExpansionFactor    : LREAL := 1.0;    // k = d(T) / d_ref [-]
+    fSpeedCorrection    : LREAL := 1.0;    // Korrekturfaktor Geschwindigkeit = 1 / k [-]
+    // --- Status ---
+    bValid              : BOOL;            // Korrekturwert aktuell berechnet
+    bParamError         : BOOL;            // Parameter ungueltig
+    bTempError          : BOOL;            // Messwert ausserhalb der Fuehlergrenzen
+END_VAR
+VAR
+    fK                  : LREAL;
+END_VAR
+VAR CONSTANT
+    cPi                 : LREAL := 3.14159265358979323846;
+END_VAR
+
+// ==================================================================
+// Teil 1: Feste Skalierung der NC-Achse (Basis Referenztemperatur)
+// ==================================================================
+bParamError := NOT (    (stParams.fDiameterRef      > 0.0)
+                    AND (stParams.nEncoderIncPerRev > 0)
+                    AND (stParams.nGearNumerator    > 0)
+                    AND (stParams.nGearDenominator  > 0)
+                    AND (stParams.fExpansionCoeff   >= 0.0)
+                    AND (stParams.fTempLimitMax     > stParams.fTempLimitMin) );
+
+IF NOT bParamError THEN
+    fIncPerRollerRev := UDINT_TO_LREAL(stParams.nEncoderIncPerRev)
+                        * UDINT_TO_LREAL(stParams.nGearNumerator)
+                        / UDINT_TO_LREAL(stParams.nGearDenominator);
+    fFeedPerRevRef   := cPi * stParams.fDiameterRef;
+    fScalingFactor   := fFeedPerRevRef / fIncPerRollerRev;
+ELSE
+    fIncPerRollerRev := 0.0;
+    fFeedPerRevRef   := 0.0;
+    fScalingFactor   := 0.0;
+END_IF
+
+// ==================================================================
+// Teil 2: Temperaturkompensation
+// ==================================================================
+fTempRoller := fRollerTemperature + stParams.fTempOffset;
+
+bTempError  := (fRollerTemperature < stParams.fTempLimitMin)
+            OR (fRollerTemperature > stParams.fTempLimitMax);
+
+bValid := FALSE;
+IF NOT bParamError AND NOT bTempError THEN
+    fK := 1.0 + stParams.fExpansionCoeff * (fTempRoller - stParams.fTempRef);
+    IF fK > 0.0 THEN
+        fExpansionFactor    := fK;
+        fRollerDiameterTemp := stParams.fDiameterRef * fK;
+        fSpeedCorrection    := 1.0 / fK;
+        bValid              := TRUE;
+    END_IF
+END_IF
+// Bei Fehler: letzte gueltige Werte bleiben erhalten.
+// Ohne bisher gueltigen Wert gilt der Initialwert 1.0 (keine Korrektur).`,
+en:`TYPE ST_RollerParams :
+STRUCT
+    // --- Roller ---
+    fDiameterRef      : LREAL := 120.0;    // reference roller diameter, measured [mm]
+    fTempRef          : LREAL := 20.0;     // temperature at diameter measurement [degC]
+    fExpansionCoeff   : LREAL := 12.0E-6;  // lin. thermal expansion coeff. [1/K], unalloyed steel
+    // --- Drive ---
+    nEncoderIncPerRev : UDINT := 4096;     // encoder increments per motor revolution [Inc/rev]
+    nGearNumerator    : UDINT := 1;        // gear ratio numerator   (motor rev)
+    nGearDenominator  : UDINT := 1;        // gear ratio denominator (roller rev)
+    // --- Temperature measurement ---
+    fTempOffset       : LREAL := 0.0;      // offset measured value -> roller temperature [K]
+    fTempLimitMin     : LREAL := 5.0;      // plausibility sensor min. [degC]
+    fTempLimitMax     : LREAL := 250.0;    // plausibility sensor max. [degC]
+END_STRUCT
+END_TYPE
+
+
+FUNCTION_BLOCK FB_CalcAxisScaling
+VAR_INPUT
+    stParams            : ST_RollerParams; // parameters (store persistently outside)
+    fRollerTemperature  : LREAL;           // current roller temperature, oil return at roller journal [degC]
+END_VAR
+VAR_OUTPUT
+    // --- Part 1: fixed scaling of the NC axis ---
+    fIncPerRollerRev    : LREAL;           // increments per roller revolution [Inc/rev]
+    fFeedPerRevRef      : LREAL;           // roller circumference at reference temperature [mm/rev]
+    fScalingFactor      : LREAL;           // -> NC scaling factor (fixed) [mm/Inc]
+    // --- Part 2: temperature compensation ---
+    fTempRoller         : LREAL;           // effective roller temperature = measured value + offset [degC]
+    fRollerDiameterTemp : LREAL;           // temperature-dependent roller diameter [mm]
+    fExpansionFactor    : LREAL := 1.0;    // k = d(T) / d_ref [-]
+    fSpeedCorrection    : LREAL := 1.0;    // speed correction factor = 1 / k [-]
+    // --- Status ---
+    bValid              : BOOL;            // correction value currently calculated
+    bParamError         : BOOL;            // parameters invalid
+    bTempError          : BOOL;            // measured value outside sensor limits
+END_VAR
+VAR
+    fK                  : LREAL;
+END_VAR
+VAR CONSTANT
+    cPi                 : LREAL := 3.14159265358979323846;
+END_VAR
+
+// ==================================================================
+// Part 1: Fixed scaling of the NC axis (based on reference temperature)
+// ==================================================================
+bParamError := NOT (    (stParams.fDiameterRef      > 0.0)
+                    AND (stParams.nEncoderIncPerRev > 0)
+                    AND (stParams.nGearNumerator    > 0)
+                    AND (stParams.nGearDenominator  > 0)
+                    AND (stParams.fExpansionCoeff   >= 0.0)
+                    AND (stParams.fTempLimitMax     > stParams.fTempLimitMin) );
+
+IF NOT bParamError THEN
+    fIncPerRollerRev := UDINT_TO_LREAL(stParams.nEncoderIncPerRev)
+                        * UDINT_TO_LREAL(stParams.nGearNumerator)
+                        / UDINT_TO_LREAL(stParams.nGearDenominator);
+    fFeedPerRevRef   := cPi * stParams.fDiameterRef;
+    fScalingFactor   := fFeedPerRevRef / fIncPerRollerRev;
+ELSE
+    fIncPerRollerRev := 0.0;
+    fFeedPerRevRef   := 0.0;
+    fScalingFactor   := 0.0;
+END_IF
+
+// ==================================================================
+// Part 2: Temperature compensation
+// ==================================================================
+fTempRoller := fRollerTemperature + stParams.fTempOffset;
+
+bTempError  := (fRollerTemperature < stParams.fTempLimitMin)
+            OR (fRollerTemperature > stParams.fTempLimitMax);
+
+bValid := FALSE;
+IF NOT bParamError AND NOT bTempError THEN
+    fK := 1.0 + stParams.fExpansionCoeff * (fTempRoller - stParams.fTempRef);
+    IF fK > 0.0 THEN
+        fExpansionFactor    := fK;
+        fRollerDiameterTemp := stParams.fDiameterRef * fK;
+        fSpeedCorrection    := 1.0 / fK;
+        bValid              := TRUE;
+    END_IF
+END_IF
+// On error: the last valid values are retained.
+// Without a previous valid value, the initial value 1.0 applies (no correction).`};
+
+function renderST(p){
+  $("stCall").textContent=
+`// GVL_Roller (${t("st_gvl")})
+VAR_GLOBAL PERSISTENT
+    stRollerParams : ST_RollerParams := (
+        fDiameterRef      := ${stNum(p.d0)},
+        fTempRef          := ${stNum(p.tref)},
+        fExpansionCoeff   := ${stNum(p.alphaPpm)}E-6,
+        nEncoderIncPerRev := ${p.inc},
+        nGearNumerator    := ${p.gnum},
+        nGearDenominator  := ${p.gden},
+        fTempOffset       := ${stNum(p.toff)},
+        fTempLimitMin     := ${stNum(p.tlo)},
+        fTempLimitMax     := ${stNum(p.thi)}
+    ); // ${t("st_initv")}
+END_VAR
+
+// PROGRAM MAIN – ${t("st_decl")}
+VAR
+    fbScaling      : FB_CalcAxisScaling;
+    fTempOilReturn : LREAL; // ${t("st_oil")}
+    fProdSpeed     : LREAL; // ${t("st_prod")}
+    fNomSpeed      : LREAL; // ${t("st_nom")}
+END_VAR
+
+// PROGRAM MAIN – ${t("st_cyc")}
+fbScaling(
+    stParams           := stRollerParams,
+    fRollerTemperature := fTempOilReturn );
+
+// ${t("st_out")}
+fNomSpeed := fProdSpeed * fbScaling.fSpeedCorrection;
+
+// ${t("st_chk")}
+//   fScalingFactor   = ${r_scale()} mm/Inc (${t("st_fix")})
+//   fSpeedCorrection = ${last?last.r.corr.toFixed(8):"-"} ${t("at")} ${stNum(p.tmeas)} ${t("st_meas")}`;
+  $("stFb").textContent=FB_SRC[lang];}
+function r_scale(){return last?last.r.scale.toPrecision(10):"-";}
+
+/* ---------- Update ---------- */
+let last=null;
+function update(){
+  const p=read(),errs=validate(p),eb=$("errors");
+  if(errs.length){eb.innerHTML="<strong>"+t("chk")+"</strong><br>"+errs.join("<br>");eb.classList.add("show");return;}
+  eb.classList.remove("show");
+  const r=calc(p);last={p,r};
+  renderResults(p,r);renderChart(p);renderTable(p);renderRoller(p,r);renderChain(p,r);renderST(p);}
+document.querySelectorAll("input,select").forEach(e=>e.addEventListener("input",update));
+
+function copyText(tx,btn){const ok=()=>{const o=btn.textContent;btn.textContent=t("copied");setTimeout(()=>btn.textContent=o,1400);};
+  const fb=()=>{const ta=document.createElement("textarea");ta.value=tx;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");ok();}catch(e){btn.textContent=t("nocopy");}document.body.removeChild(ta);};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(ok,fb);else fb();}
+document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",()=>{if(!last)return;const k=b.dataset.copy;
+  copyText(k==="scale"?last.r.scale.toPrecision(10):k==="corr"?last.r.corr.toFixed(8):k==="stcall"?$("stCall").textContent:$("stFb").textContent,b);}));
+
+$("png").addEventListener("click",()=>{
+  const c=$("chart").cloneNode(true);["#hoverG","#hit"].forEach(s=>{const n=c.querySelector(s);if(n)n.remove();});
+  c.setAttribute("xmlns",NS);c.setAttribute("width",W);c.setAttribute("height",H);
+  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)],{type:"image/svg+xml;charset=utf-8"})),img=new Image();
+  img.onload=()=>{const cv=document.createElement("canvas");cv.width=W*2;cv.height=H*2;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);
+    g.drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+    cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=lang==="de"?"walzentemperatur_strecke.png":"roller_temperature_distance.png";document.body.appendChild(a);a.click();a.remove();});};
+  img.onerror=()=>{URL.revokeObjectURL(url);alert(t("pngerr"));};img.src=url;});
+
+/* ---------- Sprachumschaltung ---------- */
+function setLang(l){
+  lang=l;document.documentElement.lang=l;document.title=t("title");
+  document.querySelectorAll("[data-i18n]").forEach(e=>{const k=e.getAttribute("data-i18n");e.innerHTML=D[k][l].replace(/&/g,"&amp;");});
+  document.querySelectorAll(".flag").forEach(b=>{const on=b.dataset.lang===l;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
+  update();
+}
+document.querySelectorAll(".flag").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.lang)));
+setLang("de");
+})();
+</script>
+</body>
+</html>
