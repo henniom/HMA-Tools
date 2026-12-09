@@ -26,9 +26,15 @@ header h1{margin:0;color:#fff;font-size:21px;font-weight:650}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .tiles:empty{display:none}
 .tiles:empty+.empty{display:block}
-.bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:13px;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 10px;margin-bottom:16px;font-size:13px;color:var(--muted)}
 .bar:has(+ .tiles:empty){display:none}
 .bar select{padding:6px 8px;border:1px solid #b8bac4;border-radius:4px;background:#fff;color:var(--text);font:13.5px system-ui,sans-serif}
+.bar .search{margin-left:auto;display:flex;align-items:center;gap:10px}
+.bar input[type=search]{width:240px;max-width:100%;padding:6px 8px;border:1px solid #b8bac4;border-radius:4px;background:#fff;color:var(--text);font:13.5px system-ui,sans-serif}
+.bar input[type=search]:focus-visible,.bar select:focus-visible{outline:3px solid var(--gelb);outline-offset:1px;border-color:var(--grau)}
+@media (max-width:640px){.bar .search{margin-left:0;width:100%}.bar input[type=search]{flex:1;width:auto}}
+.tile[hidden]{display:none}
+.noresult{display:none;padding:34px 16px;text-align:center;color:var(--muted);border:1px dashed #b8bac4;border-radius:5px;font-size:14px}
 .bar select:focus-visible{outline:3px solid var(--gelb);outline-offset:1px;border-color:var(--grau)}
 .empty{display:none;padding:34px 16px;text-align:center;color:var(--muted);border:1px dashed #b8bac4;border-radius:5px;font-size:14px}
 .tile{display:flex;flex-direction:column;gap:6px;min-height:120px;padding:14px 16px;text-decoration:none;color:var(--text);background:#fbfbfc;border:1px solid var(--linie);border-left:5px solid var(--gelb);border-radius:4px;transition:box-shadow .15s,transform .15s}
@@ -69,11 +75,16 @@ html[lang="en"] .tile::after{content:"Open \2192"}
         <option value="modified-desc" data-i18n="o_md">Geändert: neueste zuerst</option>
         <option value="modified-asc" data-i18n="o_ma">Geändert: älteste zuerst</option>
       </select>
+      <div class="search">
+        <label for="q" data-i18n="search">Suche</label>
+        <input type="search" id="q" autocomplete="off" data-i18n-ph="ph" placeholder="Titel oder Beschreibung …">
+      </div>
     </div>
     <!-- Hinweis: Kacheln stehen zwischen diesen Markierungen. Format:
     <a class="tile" href="tools/DATEINAME.html" target="_blank" rel="noopener" data-created="JJJJ-MM-TT" data-modified="JJJJ-MM-TT"><h2>Titel</h2><p>Beschreibung</p></a>
     -->
     <div class="tiles" id="tiles"><!-- TILES-START --><a class="tile" href="tools/ctk_hoehenverstellung_korrektur_zaehlwerk.html" target="_blank" rel="noopener" data-created="2026-12-09" data-modified="2026-12-09"><h2>CTK Höhenverstellung Korrektur Zählwerk</h2><p>Ermittlung der Zählwerkkorrektur bei Änderung der Walzentemperatur an Kalanderwalzen</p></a><a class="tile" href="tools/walzenskalierung_temperaturkompensation.html" target="_blank" rel="noopener" data-created="2026-12-09" data-modified="2026-12-09"><h2>Walzenskalierung Temperaturkompensation</h2><p>Ermittlung eines Korrekturfaktors für NC-Achsen bei Temperaturänderung von Walzkörpern</p></a><!-- TILES-END --></div>
+    <div class="noresult" id="noresult" data-i18n="noresult">Keine Tools gefunden.</div>
     <div class="empty" data-i18n="empty">Noch keine Tools vorhanden.</div>
   </div>
 </div>
@@ -89,12 +100,16 @@ html[lang="en"] .tile::after{content:"Open \2192"}
     o_ca:{de:"Erstellt: älteste zuerst",en:"Created: oldest first"},
     o_md:{de:"Geändert: neueste zuerst",en:"Modified: newest first"},
     o_ma:{de:"Geändert: älteste zuerst",en:"Modified: oldest first"},
+    search:{de:"Suche",en:"Search"},
+    ph:{de:"Titel oder Beschreibung …",en:"Title or description …"},
+    noresult:{de:"Keine Tools gefunden.",en:"No tools found."},
     empty:{de:"Noch keine Tools vorhanden.",en:"No tools yet."}
   };
   function setLang(l){
     document.documentElement.lang=l;
     document.title=D.title[l];
     document.querySelectorAll("[data-i18n]").forEach(function(e){e.textContent=D[e.getAttribute("data-i18n")][l];});
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(e){e.placeholder=D[e.getAttribute("data-i18n-ph")][l];});
     document.querySelectorAll(".flag").forEach(function(b){var on=b.dataset.lang===l;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
   }
   document.querySelectorAll(".flag").forEach(function(b){b.addEventListener("click",function(){setLang(b.dataset.lang);});});
@@ -118,6 +133,19 @@ html[lang="en"] .tile::after{content:"Open \2192"}
   }
   sel.addEventListener("change",function(){try{localStorage.setItem(key,sel.value);}catch(e){}sortTiles();});
   sortTiles();
+
+  var q=document.getElementById("q"),nr=document.getElementById("noresult");
+  function norm(x){return x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");}
+  function filterTiles(){
+    var words=norm(q.value).split(/\s+/).filter(Boolean),tiles=box.querySelectorAll(".tile"),shown=0;
+    tiles.forEach(function(t){
+      var h=norm(t.querySelector("h2").textContent+" "+t.querySelector("p").textContent);
+      var ok=words.every(function(w){return h.indexOf(w)>-1;});
+      t.hidden=!ok;if(ok)shown++;
+    });
+    nr.style.display=(tiles.length&&!shown)?"block":"none";
+  }
+  q.addEventListener("input",filterTiles);
 })();
 </script>
 </body>
