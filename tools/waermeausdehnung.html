@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hymmen – Wärmeausdehnung</title>
+<style>
+:root{
+  --grau:#46495A; --grau2:#5b5f72; --hell:#F6F6F6; --gelb:#FBD51F;
+  --weiss:#ffffff; --linie:#dcdde2; --text:#2b2d38; --muted:#6b6f80;
+  --ohne:#C8471E; --fehler:#B3261E;
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Mono",Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--hell);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--grau);border-bottom:6px solid var(--gelb)}
+.hwrap{max-width:1280px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+header h1{margin:0;color:#fff;font-size:21px;font-weight:650}
+header p{margin:3px 0 0;color:#c9cbd4;font-size:13.5px}
+.firma{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#c9cbd4;margin:0 0 3px}
+.autor{font-size:11.5px;color:#aeb1bd;margin-top:5px}
+.hr{display:flex;align-items:center;gap:18px;flex-shrink:0}
+.flags{display:flex;gap:8px}
+.flag{padding:0;border:2px solid transparent;border-radius:3px;background:none;cursor:pointer;line-height:0;opacity:.6}
+.flag svg{display:block;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.flag:hover{opacity:1;filter:none}
+.flag.on{opacity:1;border-color:var(--gelb)}
+@media (max-width:640px){.hwrap{flex-direction:column-reverse;align-items:flex-start}.hr{flex-direction:row-reverse;justify-content:space-between;width:100%}}
+.wrap{max-width:1280px;margin:0 auto;padding:22px 24px 56px}
+section{margin-bottom:26px}
+.sec{display:flex;align-items:center;gap:12px;background:var(--grau);color:var(--gelb);padding:9px 16px;border-radius:5px 5px 0 0;
+  font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+.sec .no{background:var(--gelb);color:var(--grau);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+.body{background:var(--weiss);border:1px solid var(--linie);border-top:none;border-radius:0 0 5px 5px;padding:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:980px){.grid3{grid-template-columns:1fr}}
+.group{border:1px solid var(--linie);border-radius:5px;padding:14px 14px 6px;background:#fbfbfc}
+.group.input{border:2px solid var(--gelb);background:#fffdf2}
+.group h3{margin:0 0 12px;font-size:14px;color:var(--grau)}
+.field{display:grid;grid-template-columns:1fr 128px;gap:2px 10px;align-items:center;margin-bottom:10px}
+.field label{font-size:13.5px}
+.field small{grid-column:1/-1;color:var(--muted);font-size:11.5px}
+.field.full{grid-template-columns:1fr}
+.inp{display:flex;align-items:center;gap:5px}
+.inp span{color:var(--muted);font-size:12px;white-space:nowrap;min-width:38px}
+input[type=number],select{width:100%;padding:6px 8px;border:1px solid #b8bac4;border-radius:4px;background:#fff;color:var(--text);
+  font:13.5px var(--mono);text-align:right}
+select{text-align:left;font-family:inherit;font-size:14px;padding:8px 9px}
+input:disabled{background:#eef0f4;color:var(--grau);font-weight:600}
+input:focus-visible,select:focus-visible{outline:3px solid var(--gelb);outline-offset:1px;border-color:var(--grau)}
+input.bad{border-color:var(--fehler);background:#fdf1f0}
+.errors{display:none;margin:0 0 16px;padding:10px 14px;border-left:5px solid var(--fehler);background:#fdf1f0;color:#7a1a14;font-size:13.5px;border-radius:4px}
+.errors.show{display:block}
+.hint{display:none;margin:0 0 16px;padding:10px 14px;border-left:5px solid var(--gelb);background:#fffdf2;color:var(--text);font-size:13.5px;border-radius:4px}
+.hint.show{display:block}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:18px}
+.kpi{border:1px solid var(--linie);border-left:5px solid var(--gelb);border-radius:4px;padding:11px 13px;background:#fbfbfc}
+.kpi.main{background:var(--grau);border-color:var(--grau);border-left-color:var(--gelb);color:#fff}
+.kpi .l{display:block;font-size:12px;color:var(--muted)}
+.kpi.main .l{color:#d4d6de}
+.kpi .v{display:block;font:600 20px var(--mono);margin-top:3px;word-break:break-all}
+.kpi.main .v{color:var(--gelb);font-size:28px}
+.kpi .u{font:400 12px system-ui,sans-serif;color:var(--muted)}
+.kpi.main .u{color:#d4d6de}
+.kpi .n{display:block;font-size:11.5px;color:var(--muted);margin-top:3px}
+.kpi.main .n{color:#c9cbd4}
+figure{margin:20px 0 0}
+figure svg{display:block;width:100%;height:auto;border:1px solid var(--linie);border-radius:5px}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.formulas{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.formula{font:13px var(--mono);background:var(--grau);color:var(--gelb);padding:7px 12px;border-radius:4px}
+.note{font-size:12.5px;color:var(--muted);margin:12px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div>
+      <div class="firma">Hymmen GmbH Maschinen- und Anlagenbau</div>
+      <h1><span data-i18n="h1">Wärmeausdehnung – lineare und runde Bauteile</span></h1>
+      <p><span data-i18n="sub">Längenänderung bei Temperaturänderung · lineare Körper &amp; Walzen (Durchmesser)</span></p>
+      <div class="autor">© Jan Henrik Ostmeier</div>
+    </div>
+    <div class="hr"><div class="flags" role="group" aria-label="Sprache / Language">
+<button type="button" class="flag on" id="fde" data-lang="de" title="Deutsch" aria-label="Deutsch" aria-pressed="true"><svg viewBox="0 0 30 20" width="30" height="20"><rect width="30" height="7" fill="#000"/><rect y="7" width="30" height="6" fill="#DD0000"/><rect y="13" width="30" height="7" fill="#FFCE00"/></svg></button>
+<button type="button" class="flag" id="fen" data-lang="en" title="English" aria-label="English" aria-pressed="false"><svg viewBox="0 0 60 40" width="30" height="20"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="8"/></svg></button>
+</div></div>
+  </div>
+</header>
+
+<div class="wrap" id="wrap"></div>
+
+<script>
+(function(){
+"use strict";
+const D={
+  title:{de:"Hymmen – Wärmeausdehnung",en:"Hymmen – Thermal expansion"},
+  h1:{de:"Wärmeausdehnung – lineare und runde Bauteile",en:"Thermal expansion – linear and round components"},
+  sub:{de:"Längenänderung bei Temperaturänderung · lineare Körper & Walzen (Durchmesser)",en:"Change in length with temperature · linear bodies & rollers (diameter)"},
+  s_l:{de:"Lineare Ausdehnung",en:"Linear expansion"},
+  s_r:{de:"Runder Körper (Walze) – Durchmesseränderung",en:"Round body (roller) – diameter change"},
+  g_mat:{de:"Material",en:"Material"},
+  l_mat:{de:"Material wählen",en:"Select material"},
+  l_alpha:{de:"Ausdehnungskoeffizient α",en:"Expansion coefficient α"},
+  h_fix:{de:"Richtwert für ca. 20–100 °C",en:"Guide value for approx. 20–100 °C"},
+  h_man:{de:"Manuelle Eingabe",en:"Manual entry"},
+  m_steel:{de:"Stahl",en:"Steel"},
+  m_inox:{de:"Edelstahl",en:"Stainless steel"},
+  m_alu:{de:"Aluminium",en:"Aluminium"},
+  m_bronze:{de:"Bronze",en:"Bronze"},
+  m_brass:{de:"Messing",en:"Brass"},
+  m_other:{de:"Sonstiges",en:"Other"},
+  g_start:{de:"Ausgangszustand",en:"Initial state"},
+  g_target:{de:"Berechnung bei",en:"Calculation at"},
+  l_len:{de:"Länge im Ausgangszustand L₁",en:"Length in initial state L₁"},
+  r_len:{de:"Durchmesser im Ausgangszustand D₁",en:"Diameter in initial state D₁"},
+  l_t1:{de:"Temperatur 1 (zu L₁)",en:"Temperature 1 (for L₁)"},
+  r_t1:{de:"Temperatur 1 (zu D₁)",en:"Temperature 1 (for D₁)"},
+  l_t2:{de:"Temperatur 2",en:"Temperature 2"},
+  h_t2:{de:"Temperatur, auf die sich die Berechnung bezieht",en:"Temperature to which the calculation refers"},
+  l_k_d:{de:"Längenänderung ΔL",en:"Change in length ΔL"},
+  r_k_d:{de:"Durchmesseränderung ΔD",en:"Change in diameter ΔD"},
+  l_k_n:{de:"Neue Länge L₂",en:"New length L₂"},
+  r_k_n:{de:"Neuer Durchmesser D₂",en:"New diameter D₂"},
+  k_dt:{de:"Temperaturdifferenz ΔT",en:"Temperature difference ΔT"},
+  k_rel:{de:"Relative Änderung",en:"Relative change"},
+  k_a:{de:"Verwendeter Koeffizient α",en:"Coefficient α used"},
+  k_u:{de:"Neuer Umfang U₂",en:"New circumference C₂"},
+  n_u:{de:"Änderung",en:"Change"},
+  n_vs:{de:"gegenüber",en:"compared to"},
+  n_at:{de:"bei",en:"at"},
+  d_up:{de:"Bauteil dehnt sich aus",en:"Component expands"},
+  d_dn:{de:"Bauteil zieht sich zusammen",en:"Component contracts"},
+  d_no:{de:"Keine Änderung",en:"No change"},
+  missing:{de:"Noch fehlend:",en:"Still missing:"},
+  chk:{de:"Eingaben prüfen:",en:"Check inputs:"},
+  m_a:{de:"Ausdehnungskoeffizient",en:"expansion coefficient"},
+  m_len:{de:"Länge",en:"length"},
+  m_dia:{de:"Durchmesser",en:"diameter"},
+  m_t1:{de:"Temperatur 1",en:"temperature 1"},
+  m_t2:{de:"Temperatur 2",en:"temperature 2"},
+  e_l:{de:"Länge muss größer 0 sein.",en:"Length must be greater than 0."},
+  e_r:{de:"Durchmesser muss größer 0 sein.",en:"Diameter must be greater than 0."},
+  e_a:{de:"Ausdehnungskoeffizient muss ≥ 0 sein.",en:"Expansion coefficient must be ≥ 0."},
+  e_t:{de:"Eine Temperatur unter −273,15 °C ist nicht möglich.",en:"A temperature below −273.15 °C is not possible."},
+  note:{de:"Richtwerte für den linearen Ausdehnungskoeffizienten bei ca. 20–100 °C: Stahl (unlegiert) 12, Edelstahl (austenitisch, z. B. 1.4301) 16, Aluminium 23, Bronze 18, Messing 19 · jeweils in 10⁻⁶/K. Je nach Legierung und Temperaturbereich weichen die Werte ab (ferritischer Edelstahl liegt bei ca. 10–11). Für genaue Auslegung den Wert aus dem Werkstoffdatenblatt als „Sonstiges“ eingeben. Bei großen Temperaturbereichen steigt α leicht mit der Temperatur.",
+        en:"Guide values for the linear expansion coefficient at approx. 20–100 °C: steel (unalloyed) 12, stainless steel (austenitic, e.g. 1.4301) 16, aluminium 23, bronze 18, brass 19 · each in 10⁻⁶/K. Values vary with alloy and temperature range (ferritic stainless steel is approx. 10–11). For precise design, enter the value from the material data sheet as “Other”. Over large temperature ranges, α rises slightly with temperature."},
+  /* Grafik */
+  a_l:{de:"Schematische Darstellung der linearen Ausdehnung",en:"Schematic of the linear expansion"},
+  a_r:{de:"Schematische Darstellung der Durchmesseränderung",en:"Schematic of the diameter change"},
+  g_at:{de:"bei",en:"at"},
+  g_ex:{de:"-fach überhöht dargestellt",en:"× exaggerated"},
+  g_ex0:{de:"Ausdehnung",en:"Expansion shown"},
+  g_ex0c:{de:"Änderung",en:"Change shown"},
+  g_fix:{de:"fest",en:"fixed"},
+  c_l1:{de:"Bei",en:"At"},
+  c_l2:{de:"ändert sich die Länge um",en:"the length changes by"},
+  c_l3:{de:"von",en:"from"},
+  c_l4:{de:"auf",en:"to"},
+  c_r2:{de:"ändert sich der Durchmesser um",en:"the diameter changes by"},
+  c_0:{de:"Bitte alle Eingaben vervollständigen, um die Darstellung zu aktualisieren.",en:"Please complete all inputs to update the illustration."},
+  f_l1:{de:"ΔL = α · L₁ · (T₂ − T₁)",en:"ΔL = α · L₁ · (T₂ − T₁)"},
+  f_l2:{de:"L₂ = L₁ + ΔL",en:"L₂ = L₁ + ΔL"},
+  f_r1:{de:"ΔD = α · D₁ · (T₂ − T₁)",en:"ΔD = α · D₁ · (T₂ − T₁)"},
+  f_r2:{de:"D₂ = D₁ + ΔD",en:"D₂ = D₁ + ΔD"},
+  f_r3:{de:"U₂ = π · D₂",en:"C₂ = π · D₂"}
+};
+let lang="de";
+const t=k=>D[k][lang];
+const $=id=>document.getElementById(id);
+const C={grau:"#46495A",gelb:"#FBD51F",ohne:"#C8471E",muted:"#6b6f80",ref:"#8b8e9c",text:"#2b2d38"};
+const FONT="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif";
+const NS="http://www.w3.org/2000/svg";
+const nf=(x,a,b)=>Number(x).toLocaleString(lang==="de"?"de-DE":"en-US",{minimumFractionDigits:a,maximumFractionDigits:b});
+const sgn=x=>x>=0?"+":"−";
+const sf=(x,a,b)=>sgn(x)+nf(Math.abs(x),a,b);
+function el(n,a,tx){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(tx!=null)e.textContent=tx;return e;}
+function clear(s){while(s.firstChild)s.removeChild(s.firstChild);}
+const MAT={m_steel:12,m_inox:16,m_alu:23,m_bronze:18,m_brass:19,m_other:null};
+const raw=id=>$(id).value.trim();
+const num=id=>raw(id)===""?NaN:parseFloat(raw(id));
+
+/* ---------- Aufbau der beiden Bereiche ---------- */
+function build(m,no,defLen){
+  return `<section>
+  <div class="sec"><span class="no">${no}</span><span data-i18n="s_${m}"></span></div>
+  <div class="body">
+    <div class="errors" id="${m}_err" role="alert"></div>
+    <div class="hint" id="${m}_hint" role="status"></div>
+    <div class="grid3">
+      <div class="group">
+        <h3 data-i18n="g_mat"></h3>
+        <div class="field full"><label for="${m}_mat" data-i18n="l_mat"></label><select id="${m}_mat"></select></div>
+        <div class="field"><label for="${m}_alpha" data-i18n="l_alpha"></label><div class="inp"><input id="${m}_alpha" type="number" step="any" min="0"><span>10⁻⁶/K</span></div><small id="${m}_ahint"></small></div>
+      </div>
+      <div class="group input">
+        <h3 data-i18n="g_start"></h3>
+        <div class="field"><label for="${m}_len" data-i18n="${m}_len"></label><div class="inp"><input id="${m}_len" type="number" step="any" value="${defLen}"><span>mm</span></div></div>
+        <div class="field"><label for="${m}_t1" data-i18n="${m}_t1"></label><div class="inp"><input id="${m}_t1" type="number" step="any" value="20"><span>°C</span></div></div>
+      </div>
+      <div class="group input">
+        <h3 data-i18n="g_target"></h3>
+        <div class="field"><label for="${m}_t2"><strong data-i18n="l_t2"></strong></label><div class="inp"><input id="${m}_t2" type="number" step="any" value="100"><span>°C</span></div><small data-i18n="h_t2"></small></div>
+      </div>
+    </div>
+    <div class="kpis" aria-live="polite">
+      <div class="kpi main"><span class="l" data-i18n="${m}_k_d"></span><span class="v"><span id="${m}_o_d">–</span> <span class="u">mm</span></span><span class="n" id="${m}_o_dn">–</span></div>
+      <div class="kpi main"><span class="l" data-i18n="${m}_k_n"></span><span class="v"><span id="${m}_o_n">–</span> <span class="u">mm</span></span><span class="n" id="${m}_o_nn">–</span></div>
+      <div class="kpi"><span class="l" data-i18n="k_dt"></span><span class="v"><span id="${m}_o_dt">–</span> <span class="u">K</span></span><span class="n" id="${m}_o_dtn">–</span></div>
+      <div class="kpi"><span class="l" data-i18n="k_rel"></span><span class="v"><span id="${m}_o_rel">–</span> <span class="u">mm/m</span></span><span class="n" id="${m}_o_reln">–</span></div>
+      ${m==="r"?`<div class="kpi"><span class="l" data-i18n="k_u"></span><span class="v"><span id="r_o_u">–</span> <span class="u">mm</span></span><span class="n" id="r_o_un">–</span></div>`:""}
+    </div>
+    <figure>
+      <svg id="${m}_svg" viewBox="0 0 1100 ${m==="l"?330:450}" role="img"></svg>
+      <figcaption id="${m}_cap"></figcaption>
+    </figure>
+    <div class="formulas">${m==="l"?`<span class="formula" data-i18n="f_l1"></span><span class="formula" data-i18n="f_l2"></span>`:`<span class="formula" data-i18n="f_r1"></span><span class="formula" data-i18n="f_r2"></span><span class="formula" data-i18n="f_r3"></span>`}</div>
+    ${m==="r"?`<p class="note" data-i18n="note"></p>`:""}
+  </div>
+</section>`;
+}
+$("wrap").innerHTML=build("l",1,1000)+build("r",2,495);
+
+/* ---------- Material ---------- */
+function fillMat(m){
+  const s=$(m+"_mat"),cur=s.value||"m_steel";s.innerHTML="";
+  Object.keys(MAT).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=t(k);s.appendChild(o);});
+  s.value=cur;
+}
+function applyMat(m,fromUser){
+  const k=$(m+"_mat").value,a=$(m+"_alpha"),other=MAT[k]==null;
+  a.disabled=!other;
+  if(!other)a.value=MAT[k];else if(fromUser){a.value="";a.focus();}
+  $(m+"_ahint").textContent=other?t("h_man"):t("h_fix");
+}
+
+/* ---------- Berechnung & Ausgabe ---------- */
+function reset(m){
+  ["o_d","o_n","o_dt","o_rel"].concat(m==="r"?["o_u"]:[]).forEach(i=>$(m+"_"+i).textContent="–");
+  ["o_dn","o_nn","o_dtn","o_reln"].concat(m==="r"?["o_un"]:[]).forEach(i=>$(m+"_"+i).textContent="–");
+}
+function update(m){
+  const p={a:num(m+"_alpha")*1e-6,aPpm:num(m+"_alpha"),L:num(m+"_len"),t1:num(m+"_t1"),t2:num(m+"_t2")};
+  const err=[],bad=new Set();
+  const chk=(ok,id,k)=>{if(!ok){err.push(t(k));bad.add(id);}};
+  if(raw(m+"_len")!=="")chk(p.L>0,m+"_len",m==="l"?"e_l":"e_r");
+  if(raw(m+"_alpha")!=="")chk(p.a>=0,m+"_alpha","e_a");
+  if(raw(m+"_t1")!=="")chk(p.t1>=-273.15,m+"_t1","e_t");
+  if(raw(m+"_t2")!=="")chk(p.t2>=-273.15,m+"_t2","e_t");
+  ["alpha","len","t1","t2"].forEach(i=>$(m+"_"+i).classList.toggle("bad",bad.has(m+"_"+i)));
+  const eb=$(m+"_err");
+  if(err.length){eb.innerHTML="<strong>"+t("chk")+"</strong><br>"+err.join("<br>");eb.classList.add("show");}else eb.classList.remove("show");
+  const miss=[];
+  if(isNaN(p.a)||p.a<0)miss.push(t("m_a"));
+  if(!(p.L>0))miss.push(t(m==="l"?"m_len":"m_dia"));
+  if(isNaN(p.t1))miss.push(t("m_t1"));
+  if(isNaN(p.t2))miss.push(t("m_t2"));
+  const hb=$(m+"_hint");
+  if(miss.length||err.length){
+    if(!err.length){hb.innerHTML="<strong>"+t("missing")+"</strong> "+miss.join(", ");hb.classList.add("show");}else hb.classList.remove("show");
+    reset(m);draw(m,null);return;
+  }
+  hb.classList.remove("show");
+  const dT=p.t2-p.t1,d=p.a*p.L*dT,n=p.L+d,rel=p.a*dT*1000;
+  const r={p,dT,d,n,rel};
+  $(m+"_o_d").textContent=sf(d,4,4);
+  $(m+"_o_dn").textContent=Math.abs(d)<5e-9?t("d_no"):d>0?t("d_up"):t("d_dn");
+  $(m+"_o_n").textContent=nf(n,4,4);
+  $(m+"_o_nn").textContent=t("n_at")+" "+nf(p.t2,1,2)+" °C · "+t("n_vs")+" "+nf(p.L,1,4)+" mm "+t("n_at")+" "+nf(p.t1,1,2)+" °C";
+  $(m+"_o_dt").textContent=sf(dT,1,2);
+  $(m+"_o_dtn").textContent=nf(p.t1,1,2)+" °C → "+nf(p.t2,1,2)+" °C";
+  $(m+"_o_rel").textContent=sf(rel,3,3);
+  $(m+"_o_reln").textContent="α = "+nf(p.aPpm,1,3)+" · 10⁻⁶/K";
+  if(m==="r"){
+    const u2=Math.PI*n,du=Math.PI*d;
+    $("r_o_u").textContent=nf(u2,3,3);
+    $("r_o_un").textContent=t("n_u")+" "+sf(du,3,3)+" mm · "+t("n_vs")+" "+nf(Math.PI*p.L,3,3)+" mm";
+  }
+  draw(m,r);
+}
+
+/* ---------- Grafiken ---------- */
+function defs(svg){const d=el("defs",{}),mk=el("marker",{id:"ar",viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"8",markerHeight:"8",orient:"auto-start-reverse"});
+  mk.appendChild(el("path",{d:"M0 0 L10 5 L0 10 z",fill:C.grau}));d.appendChild(mk);
+  const pt=el("pattern",{id:"hatch",width:"8",height:"8",patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"});
+  pt.appendChild(el("rect",{width:"8",height:"8",fill:"#d5d6dc"}));pt.appendChild(el("line",{x1:0,y1:0,x2:0,y2:8,stroke:"#9fa2ae","stroke-width":2}));
+  d.appendChild(pt);svg.appendChild(d);}
+function T(svg,x,y,tx,o){o=o||{};svg.appendChild(el("text",{x,y,"font-size":o.s||16,"font-weight":o.w||600,fill:o.f||C.text,"font-family":FONT,"text-anchor":o.a||"start"},tx));}
+function arrow(svg,x1,y1,x2,y2){
+  svg.appendChild(el("line",{x1,y1,x2,y2,stroke:"#fff","stroke-width":8,"stroke-linecap":"round"}));
+  svg.appendChild(el("line",{x1,y1,x2,y2,stroke:C.grau,"stroke-width":2.5,"marker-end":"url(#ar)","marker-start":"url(#ar)"}));}
+
+function draw(m,r){
+  const svg=$(m+"_svg");clear(svg);defs(svg);
+  svg.setAttribute("aria-label",t(m==="l"?"a_l":"a_r"));
+  const H=m==="l"?330:450;
+  svg.appendChild(el("rect",{x:0,y:0,width:1100,height:H,fill:"#fff"}));
+  if(m==="l")drawLinear(svg,r);else drawRound(svg,r);
+  const cap=$(m+"_cap");
+  if(!r){cap.textContent=t("c_0");return;}
+  const p=r.p;
+  cap.textContent=t("c_l1")+" "+nf(p.t2,1,2)+" °C "+(m==="l"?t("c_l2"):t("c_r2"))+" "+sf(r.d,4,4)+" mm ("+t("c_l3")+" "+nf(p.L,1,4)+" mm "+t("c_l4")+" "+nf(r.n,1,4)+" mm).";
+}
+
+function drawLinear(svg,r){
+  const x0=90,Lpx=640,y1=70,y2=180,h=46;
+  let ext=0,ex=1;
+  if(r){const rel=r.d/r.p.L;if(Math.abs(rel)>1e-12){ex=Math.min(5000,110/(Math.abs(rel)*Lpx));ext=rel*Lpx*ex;}}
+  const xa=x0+Lpx,xb=xa+ext;
+  /* feste Wand */
+  svg.appendChild(el("rect",{x:50,y:40,width:40,height:240,fill:"url(#hatch)",stroke:"#9fa2ae"}));
+  svg.appendChild(el("rect",{x:86,y:40,width:4,height:240,fill:C.grau}));
+  T(svg,70,300,t("g_fix"),{s:13,w:400,f:C.muted,a:"middle"});
+  /* Balken bei T1 (Referenz) */
+  svg.appendChild(el("rect",{x:x0,y:y1,width:Lpx,height:h,fill:"rgba(139,142,156,.12)",stroke:C.ref,"stroke-width":2.5,"stroke-dasharray":"8 6"}));
+  /* Balken bei T2 */
+  svg.appendChild(el("rect",{x:x0,y:y2,width:Lpx+ext,height:h,fill:"rgba(200,71,30,.10)",stroke:C.ohne,"stroke-width":4}));
+  /* Führungslinien */
+  svg.appendChild(el("line",{x1:xa,x2:xa,y1:y1,y2:y2+h+10,stroke:C.ref,"stroke-width":1.6,"stroke-dasharray":"6 5"}));
+  if(Math.abs(ext)>1)svg.appendChild(el("line",{x1:xb,x2:xb,y1:y1+h,y2:y2+h+10,stroke:C.ohne,"stroke-width":1.6,"stroke-dasharray":"6 5"}));
+  /* Beschriftung in den Balken */
+  T(svg,x0+14,y1+h/2+6,r?"T₁ = "+nf(r.p.t1,1,2)+" °C":"T₁",{s:16,f:C.muted});
+  T(svg,x0+14,y2+h/2+6,r?"T₂ = "+nf(r.p.t2,1,2)+" °C":"T₂",{s:16,f:C.ohne});
+  /* Maßpfeile */
+  arrow(svg,x0,y1-16,xa,y1-16);
+  T(svg,(x0+xa)/2,y1-26,r?"L₁ = "+nf(r.p.L,1,4)+" mm":"L₁",{s:17,f:C.grau,a:"middle",w:700});
+  arrow(svg,x0,y2+h+28,xb,y2+h+28);
+  T(svg,(x0+xb)/2,y2+h+52,r?"L₂ = "+nf(r.n,1,4)+" mm":"L₂",{s:17,f:C.ohne,a:"middle",w:700});
+  if(Math.abs(ext)>1){
+    arrow(svg,Math.min(xa,xb),y1+h+34,Math.max(xa,xb),y1+h+34);
+    T(svg,Math.max(xa,xb)+16,y1+h+39,"ΔL = "+sf(r.d,4,4)+" mm",{s:17,f:C.grau,w:700});
+  }
+  /* Legende */
+  const lx=800;
+  svg.appendChild(el("line",{x1:lx,x2:lx+40,y1:90,y2:90,stroke:C.ref,"stroke-width":2.5,"stroke-dasharray":"8 5"}));
+  T(svg,lx+50,95,r?t("g_at")+" "+nf(r.p.t1,1,1)+" °C":"T₁",{s:14,w:400});
+  svg.appendChild(el("line",{x1:lx,x2:lx+40,y1:120,y2:120,stroke:C.ohne,"stroke-width":5}));
+  T(svg,lx+50,125,r?t("g_at")+" "+nf(r.p.t2,1,1)+" °C":"T₂",{s:14,w:400});
+  if(ex>1)T(svg,x0,H(svg)-14,t("g_ex0")+" "+nf(Math.round(ex),0,0)+t("g_ex"),{s:13,w:400,f:C.muted});
+}
+function H(svg){return +svg.getAttribute("viewBox").split(" ")[3];}
+
+function drawRound(svg,r){
+  const cx=400,cy=240,R=135;
+  let rel=0,ex=1;
+  if(r){rel=r.d/r.p.L;if(Math.abs(rel)>1e-12){ex=Math.min(5000,26/(Math.abs(rel)*R));}}
+  const Rn=Math.max(20,R*(1+rel*ex));
+  /* Mittellinien */
+  svg.appendChild(el("line",{x1:cx-R-50,x2:cx+R+50,y1:cy,y2:cy,stroke:"#c9cbd4","stroke-width":1.5,"stroke-dasharray":"14 5 2 5"}));
+  svg.appendChild(el("line",{x1:cx,x2:cx,y1:cy-R-40,y2:cy+R+40,stroke:"#c9cbd4","stroke-width":1.5,"stroke-dasharray":"14 5 2 5"}));
+  /* Kreise */
+  svg.appendChild(el("circle",{cx,cy,r:Rn,fill:"rgba(200,71,30,.10)",stroke:C.ohne,"stroke-width":4}));
+  svg.appendChild(el("circle",{cx,cy,r:R,fill:"none",stroke:C.ref,"stroke-width":2.5,"stroke-dasharray":"8 6"}));
+  for(let a=0;a<360;a+=45){const q=a*Math.PI/180;svg.appendChild(el("line",{x1:cx+18*Math.cos(q),y1:cy+18*Math.sin(q),x2:cx+(R-24)*Math.cos(q),y2:cy+(R-24)*Math.sin(q),stroke:"#a7aab5","stroke-width":2}));}
+  svg.appendChild(el("circle",{cx,cy,r:16,fill:C.grau,stroke:C.gelb,"stroke-width":3}));
+  /* Durchmesserpfeil (neuer Zustand) */
+  arrow(svg,cx-Rn,cy+Rn*0.42,cx+Rn,cy+Rn*0.42);
+  /* Maßhinweis oben */
+  T(svg,cx,cy-R-52,r?"D₂ = "+nf(r.n,1,4)+" mm":"D₂",{s:19,f:C.ohne,a:"middle",w:700});
+  T(svg,cx,cy+Rn*0.42-12,"Ø D₂",{s:14,f:C.grau,a:"middle",w:700});
+  /* rechts: Legende und Werte */
+  const lx=700;
+  svg.appendChild(el("line",{x1:lx,x2:lx+40,y1:100,y2:100,stroke:C.ref,"stroke-width":2.5,"stroke-dasharray":"8 5"}));
+  T(svg,lx+52,105,r?"D₁ = "+nf(r.p.L,1,4)+" mm":"D₁",{s:16,w:600,f:C.grau});
+  T(svg,lx+52,126,r?t("g_at")+" "+nf(r.p.t1,1,2)+" °C":"T₁",{s:14,w:400,f:C.muted});
+  svg.appendChild(el("line",{x1:lx,x2:lx+40,y1:180,y2:180,stroke:C.ohne,"stroke-width":5}));
+  T(svg,lx+52,185,r?"D₂ = "+nf(r.n,1,4)+" mm":"D₂",{s:16,w:600,f:C.ohne});
+  T(svg,lx+52,206,r?t("g_at")+" "+nf(r.p.t2,1,2)+" °C":"T₂",{s:14,w:400,f:C.muted});
+  if(r){
+    svg.appendChild(el("rect",{x:lx,y:244,width:340-40,height:64,rx:5,fill:C.grau}));
+    T(svg,lx+150,272,"ΔD = "+sf(r.d,4,4)+" mm",{s:20,w:700,f:C.gelb,a:"middle"});
+    T(svg,lx+150,296,"ΔT = "+sf(r.dT,1,2)+" K",{s:14,w:400,f:"#d4d6de",a:"middle"});
+  }
+  if(ex>1)T(svg,20,H(svg)-14,t("g_ex0c")+" "+nf(Math.round(ex),0,0)+t("g_ex"),{s:13,w:400,f:C.muted});
+}
+
+/* ---------- Sprache ---------- */
+function setLang(l){
+  lang=l;document.documentElement.lang=l;document.title=t("title");
+  document.querySelectorAll("[data-i18n]").forEach(e=>{e.innerHTML=D[e.getAttribute("data-i18n")][l].replace(/&/g,"&amp;");});
+  document.querySelectorAll(".flag").forEach(b=>{const on=b.dataset.lang===l;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});
+  ["l","r"].forEach(m=>{fillMat(m);applyMat(m,false);update(m);});
+}
+document.querySelectorAll(".flag").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.lang)));
+["l","r"].forEach(m=>{
+  $(m+"_mat").addEventListener("change",()=>{applyMat(m,true);update(m);});
+  ["alpha","len","t1","t2"].forEach(i=>$(m+"_"+i).addEventListener("input",()=>update(m)));
+});
+setLang("de");
+})();
+</script>
+</body>
+</html>
